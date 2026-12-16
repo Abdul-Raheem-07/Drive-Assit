@@ -1,0 +1,149 @@
+import { useState } from 'react'
+import { ArrowRight, ArrowUpRight, BatteryCharging, Check, Search, ShieldCheck, Wrench } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import Button from '../components/common/Button'
+import Container from '../components/common/Container'
+import SectionHeading from '../components/common/SectionHeading'
+import ProductCard from '../components/home/ProductCard'
+import ProviderCard from '../components/home/ProviderCard'
+import ServiceCard from '../components/home/ServiceCard'
+import { featuredParts, featuredProviders, serviceCategories } from '../data/homeData'
+
+export default function HomePage() {
+  const [search, setSearch] = useState('')
+  const navigate = useNavigate()
+
+  function handleSearch(event) {
+    event.preventDefault()
+    const query = search.trim()
+    navigate(query ? `/services?q=${encodeURIComponent(query)}` : '/services')
+  }
+
+  return (
+    <>
+      <section className="hero-section">
+        <Container className="hero-grid">
+          <div className="hero-content">
+            <p className="eyebrow"><span className="eyebrow-dot" /> Your car, taken care of</p>
+            <h1>Everything your car needs, <span>all in one place.</span></h1>
+            <p className="hero-description">Find the parts, people, and services that keep every journey moving.</p>
+            <form className="hero-search" onSubmit={handleSearch} role="search">
+              <Search size={19} aria-hidden="true" />
+              <label className="visually-hidden" htmlFor="home-search">Search services or spare parts</label>
+              <input
+                id="home-search"
+                className="search-input"
+                type="search"
+                placeholder="Try “tyre repair” or “brake pads”"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              <button className="button button-primary search-submit" type="submit">Search</button>
+            </form>
+            <div className="hero-proof">
+              <span><Check size={15} aria-hidden="true" /> Services made simpler</span>
+              <span><Check size={15} aria-hidden="true" /> One place to start</span>
+            </div>
+          </div>
+          <div className="hero-visual">
+            <img
+              src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1400&q=85"
+              alt="Modern car ready for the road"
+              fetchPriority="high"
+            />
+            <div className="hero-image-caption">
+              <span className="caption-icon"><ShieldCheck size={19} aria-hidden="true" /></span>
+              <span><strong>Drive with confidence</strong><small>Support for every mile</small></span>
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </div>
+            <span className="hero-photo-index">01 <span>/ 03</span></span>
+          </div>
+        </Container>
+      </section>
+
+      <section className="section categories-section">
+        <Container>
+          <SectionHeading
+            eyebrow="Find what you need"
+            title="A little help goes a long way"
+            description="From everyday upkeep to roadside support, start with the service that fits."
+            linkTo="/services"
+            linkLabel="Explore services"
+          />
+          <div className="service-grid">
+            {serviceCategories.map((service) => <ServiceCard key={service.name} {...service} />)}
+          </div>
+        </Container>
+      </section>
+
+      <section className="section section-muted">
+        <Container>
+          <SectionHeading
+            eyebrow="Parts for the road ahead"
+            title="Featured spare parts"
+            description="Browse a preview of the parts marketplace. Product details and availability are coming soon."
+            linkTo="/parts"
+            linkLabel="View all parts"
+          />
+          <div className="product-grid">
+            {featuredParts.map((product) => <ProductCard key={product.name} {...product} />)}
+          </div>
+        </Container>
+      </section>
+
+      <section className="section providers-section">
+        <Container>
+          <SectionHeading
+            eyebrow="Local support"
+            title="Popular service providers"
+            description="Explore service categories and discover providers as the marketplace grows."
+            linkTo="/services"
+            linkLabel="Browse providers"
+          />
+          <div className="provider-grid">
+            {featuredProviders.map((provider, index) => <ProviderCard key={`${provider.category}-${index}`} {...provider} />)}
+          </div>
+        </Container>
+      </section>
+
+      <section className="ev-promo-section">
+        <Container className="ev-promo-content">
+          <div className="ev-promo-copy">
+            <p className="eyebrow">A new way to move</p>
+            <h2>Make your next stop a charge forward.</h2>
+            <p>Explore EV charging and essential vehicle services, all from one starting point.</p>
+            <Button to="/services" variant="light">Explore EV services <ArrowRight size={16} aria-hidden="true" /></Button>
+            <span className="promo-footnote"><BatteryCharging size={15} aria-hidden="true" /> EV service listings are coming soon</span>
+          </div>
+          <div className="ev-promo-image">
+            <img src="https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=80" alt="Modern vehicle on the road" loading="lazy" />
+            <span className="promo-image-tag"><BatteryCharging size={16} aria-hidden="true" /> Electric, made easier</span>
+          </div>
+        </Container>
+      </section>
+
+      <section className="section compare-section">
+        <Container className="compare-content">
+          <div className="compare-icon"><Wrench size={24} aria-hidden="true" /></div>
+          <div className="compare-copy">
+            <p className="eyebrow">Your next vehicle</p>
+            <h2>Choosing your next car?</h2>
+            <p>Put the details side by side and make a choice that feels right for you.</p>
+          </div>
+          <Button to="/compare">Compare cars <ArrowRight size={16} aria-hidden="true" /></Button>
+        </Container>
+      </section>
+
+      <section className="provider-cta-section">
+        <Container className="provider-cta-content">
+          <div>
+            <p className="eyebrow">For service providers</p>
+            <h2>Bring your automotive services to more drivers.</h2>
+            <p>Join the Drive Assist network and help make vehicle care easier to find.</p>
+          </div>
+          <Button to="/register" variant="light">Join as a provider <ArrowRight size={16} aria-hidden="true" /></Button>
+        </Container>
+      </section>
+    </>
+  )
+}
