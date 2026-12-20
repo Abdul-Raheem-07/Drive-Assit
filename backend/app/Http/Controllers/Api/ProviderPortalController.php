@@ -73,7 +73,6 @@ class ProviderPortalController extends Controller
 
     public function updateServices(UpdateProviderServicesRequest $request): JsonResponse
     {
-        $provider = $this->approvedProviderFor($request);
         $services = collect($request->validated('services'))->mapWithKeys(fn (array $service) => [
             $service['id'] => [
                 'price' => $service['price'],
@@ -82,7 +81,10 @@ class ProviderPortalController extends Controller
             ],
         ])->all();
 
-        DB::transaction(fn () => $provider->services()->sync($services));
+        DB::transaction(function () use ($request, $services): void {
+            $provider = $this->approvedProviderFor($request, true);
+            $provider->services()->sync($services);
+        });
 
         return $this->services($request);
     }
@@ -154,9 +156,13 @@ class ProviderPortalController extends Controller
             ->firstOrFail();
     }
 
-    private function approvedProviderFor(Request $request): ProviderProfile
+    private function approvedProviderFor(Request $request, bool $lock = false): ProviderProfile
     {
-        $provider = $this->providerFor($request);
+        $query = $request->user()->providerProfile();
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+        $provider = $query->firstOrFail();
         abort_unless(
             $provider->approval_status === 'approved' && $provider->is_active,
             403,

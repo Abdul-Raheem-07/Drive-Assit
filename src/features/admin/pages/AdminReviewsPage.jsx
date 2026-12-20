@@ -17,7 +17,7 @@ export default function AdminReviewsPage() {
   const { reviews, updateCollection } = useAdminData()
   const [selected, setSelected] = useState(null)
   const [deleting, setDeleting] = useState(null)
-  const list = useAdminList(reviews, { search: (review) => `${review.customer} ${review.providerName} ${review.comment}`, filters: ratingFilters })
+  const list = useAdminList(reviews, { search: (review) => `${review.customer} ${review.target} ${review.comment}`, filters: ratingFilters })
 
   function toggleVisibility(review) {
     updateCollection('reviews', (current) => current.map((item) => item.id === review.id ? { ...item, visible: !item.visible } : item))
@@ -29,33 +29,33 @@ export default function AdminReviewsPage() {
 
   return (
     <div className="admin-page">
-      <AdminPageIntro title="Review management" description="Moderate fictional sample reviews. Hide and delete actions affect this browser's demo data only." />
-      <AdminListingControls query={list.query} onQueryChange={list.updateQuery} searchPlaceholder="Search customer, provider or review" filters={ratingFilters} values={list.filterValues} onFilterChange={list.updateFilter} onClear={list.clearFilters} />
+      <AdminPageIntro title="Review management" description="Approve or hide customer reviews and remove inappropriate content." />
+      <AdminListingControls query={list.query} onQueryChange={list.updateQuery} searchPlaceholder="Search customer, product, service or review" filters={ratingFilters} values={list.filterValues} onFilterChange={list.updateFilter} onClear={list.clearFilters} />
       <section className="admin-panel admin-list-panel">
-        <div className="admin-panel-heading"><div><h3>Reviews <span className="admin-count">{list.filteredRows.length}</span></h3><p>Ratings and review content are sample demonstration data</p></div></div>
+        <div className="admin-panel-heading"><div><h3>Reviews <span className="admin-count">{list.filteredRows.length}</span></h3><p>Only approved reviews are shown publicly</p></div></div>
         <AdminDataTable rows={list.pageRows} columns={[
           { key: 'customer', label: 'Customer', render: (review) => <strong>{review.customer}</strong> },
-          { key: 'providerName', label: 'Provider' },
-          { key: 'rating', label: 'Sample rating', render: (review) => <span className="admin-rating">★ {review.rating} / 5</span> },
+          { key: 'target', label: 'Reviewed item' },
+          { key: 'rating', label: 'Rating', render: (review) => <span className="admin-rating">★ {review.rating} / 5</span> },
           { key: 'comment', label: 'Review', render: (review) => <span className="admin-review-snippet">{review.comment}</span> },
           { key: 'date', label: 'Date', render: (review) => formatAdminDate(review.date) },
-          { key: 'visible', label: 'Visibility', render: (review) => <AdminStatusBadge status={review.visible ? 'Visible' : 'Hidden'} /> },
+          { key: 'status', label: 'Status', render: (review) => <AdminStatusBadge status={review.status} /> },
           { key: 'actions', label: 'Actions', render: (review) => <div className="admin-row-actions">
             <button type="button" className="admin-row-action" onClick={() => setSelected(review)}><Eye size={15} />View</button>
-            <button type="button" className="admin-row-action" onClick={() => toggleVisibility(review)}>{review.visible ? <EyeOff size={15} /> : <Eye size={15} />}{review.visible ? 'Hide' : 'Unhide'}</button>
+            <button type="button" className="admin-row-action" onClick={() => toggleVisibility(review)}>{review.visible ? <EyeOff size={15} /> : <Eye size={15} />}{review.status === 'Pending' ? 'Approve' : review.visible ? 'Hide' : 'Unhide'}</button>
             <button type="button" className="admin-row-action action-danger" onClick={() => setDeleting(review)}><Trash2 size={15} />Delete</button>
           </div> },
         ]} emptyTitle="No reviews match these filters" />
         <AdminPagination page={list.page} pageCount={list.pageCount} total={list.filteredRows.length} pageSize={list.pageSize} onPageChange={list.setPage} />
       </section>
-      {selected && <AdminDialog title="Sample review details" onClose={() => setSelected(null)}>
+      {selected && <AdminDialog title="Review details" onClose={() => setSelected(null)}>
         <div className="admin-detail-list">
-          <p><span>Customer</span><strong>{selected.customer}</strong></p><p><span>Provider</span><strong>{selected.providerName}</strong></p>
-          <p><span>Sample rating</span><strong>★ {selected.rating} / 5</strong></p><p><span>Date</span><strong>{formatAdminDate(selected.date)}</strong></p>
+          <p><span>Customer</span><strong>{selected.customer}</strong></p><p><span>Reviewed item</span><strong>{selected.target}</strong></p>
+          <p><span>Rating</span><strong>★ {selected.rating} / 5</strong></p><p><span>Date</span><strong>{formatAdminDate(selected.date)}</strong></p>
           <p className="admin-detail-full"><span>Review text</span><strong>{selected.comment}</strong></p>
         </div>
       </AdminDialog>}
-      {deleting && <AdminConfirmDialog title="Delete sample review?" description={`The review by ${deleting.customer} will be removed from this browser's demo list.`} confirmLabel="Delete review" destructive onCancel={() => setDeleting(null)} onConfirm={remove} />}
+      {deleting && <AdminConfirmDialog title="Delete review?" description={`The review by ${deleting.customer} will be permanently removed.`} confirmLabel="Delete review" destructive onCancel={() => setDeleting(null)} onConfirm={remove} />}
     </div>
   )
 }

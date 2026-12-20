@@ -4,18 +4,21 @@ import { CartProvider } from './context/CartContext'
 import { BookingProvider } from './context/BookingContext'
 import { AuthProvider } from './context/AuthContext'
 import { AdminDataProvider } from './features/admin/context/AdminDataContext'
+import { NotificationsProvider } from './features/notifications/context/NotificationsContext'
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AdminDataProvider>
-          <BookingProvider>
-            <CartProvider>
-            <AppRoutes />
-            </CartProvider>
-          </BookingProvider>
-        </AdminDataProvider>
+        <NotificationsProvider>
+          <AdminDataProvider>
+            <BookingProvider>
+              <CartProvider>
+                <AppRoutes />
+              </CartProvider>
+            </BookingProvider>
+          </AdminDataProvider>
+        </NotificationsProvider>
       </AuthProvider>
     </BrowserRouter>
   )

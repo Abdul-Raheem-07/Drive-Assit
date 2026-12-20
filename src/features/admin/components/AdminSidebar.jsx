@@ -31,7 +31,7 @@ export default function AdminSidebar({ open = false, onClose }) {
           <X size={20} />
         </button>
       </div>
-      <div className="admin-sidebar-demo"><span className="admin-demo-dot" /> Demo environment</div>
+      <div className="admin-sidebar-demo"><span className="admin-demo-dot" /> Development API</div>
       <nav className="admin-sidebar-nav">
         <p className="admin-nav-caption">WORKSPACE</p>
         {navigation.map(({ label, path, icon: Icon, end }) => (
@@ -52,7 +52,7 @@ export default function AdminSidebar({ open = false, onClose }) {
         <LogoutButton className="admin-nav-link admin-logout-link" onClick={onClose}>
           <LogOut size={18} /><span>Logout</span>
         </LogoutButton>
-        <div className="admin-sidebar-disclaimer">Sample admin data · access requires an authenticated admin account</div>
+        <div className="admin-sidebar-disclaimer">Access is enforced by the Laravel API</div>
       </div>
     </aside>
   )

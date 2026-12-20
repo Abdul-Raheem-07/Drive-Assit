@@ -6688,3 +6688,251 @@ img {
     flex-direction: column;
   }
 }
+
+.notification-nav-link {
+  position: relative;
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: var(--color-ink);
+}
+
+.notification-nav-count {
+  display: inline-grid;
+  min-width: 17px;
+  height: 17px;
+  padding-inline: 4px;
+  place-items: center;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--color-accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.notification-nav-link .notification-nav-count {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+}
+
+.notifications-page,
+.notification-list {
+  display: grid;
+  gap: 16px;
+}
+
+.notification-card {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.notification-unread {
+  border-color: rgb(230 57 70 / 35%);
+  background: #fffafb;
+}
+
+.notification-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-accent);
+  background: #fff0f1;
+}
+
+.notification-copy {
+  display: grid;
+  gap: 7px;
+}
+
+.notification-copy h2,
+.notification-copy p {
+  margin: 0;
+}
+
+.notification-copy h2 {
+  color: var(--color-ink);
+  font-size: 16px;
+}
+
+.notification-copy p,
+.notification-copy time {
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.notification-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.notification-empty {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 54px 20px;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.notification-empty h2,
+.notification-empty p {
+  margin: 0;
+}
+
+.notification-empty h2 {
+  color: var(--color-ink);
+  font-size: 19px;
+}
+
+.notification-empty p {
+  font-size: 14px;
+}
+
+.product-review-panel {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
+  gap: 24px;
+  margin-top: 40px;
+  padding-top: 30px;
+  border-top: 1px solid var(--color-border);
+}
+
+.product-review-submission,
+.public-review-section {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.product-review-submission h2,
+.public-review-heading h2 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 22px;
+}
+
+.product-review-submission > p,
+.public-review-empty,
+.review-signin-note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.review-signin-note a {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.review-submission-form {
+  display: grid;
+  gap: 13px;
+}
+
+.public-review-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.public-review-heading .eyebrow {
+  margin: 0 0 5px;
+}
+
+.public-review-average,
+.public-review-card > div span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #9a6b0a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.public-review-average span {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.public-review-list {
+  display: grid;
+  gap: 10px;
+}
+
+.public-review-card {
+  display: grid;
+  gap: 8px;
+  padding: 15px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.public-review-card > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.public-review-card h3,
+.public-review-card p {
+  margin: 0;
+}
+
+.public-review-card h3 {
+  color: var(--color-ink);
+  font-size: 15px;
+}
+
+.public-review-card p,
+.public-review-card time {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.provider-profile-main .public-review-section {
+  margin-top: 24px;
+}
+
+@media (max-width: 760px) {
+  .product-review-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 540px) {
+  .notification-card {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding: 14px;
+  }
+
+  .notification-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .notification-actions {
+    grid-column: 2;
+  }
+
+  .public-review-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

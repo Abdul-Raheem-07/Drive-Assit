@@ -49,6 +49,10 @@ class ProviderResource extends JsonResource
                 'duration' => $service->duration_label,
             ])->values(),
             'is_demo' => $this->is_demo,
+            'average_rating' => isset($this->approved_reviews_avg_rating)
+                ? round((float) $this->approved_reviews_avg_rating, 1)
+                : null,
+            'reviews_count' => isset($this->approved_reviews_count) ? (int) $this->approved_reviews_count : 0,
         ];
     }
 }

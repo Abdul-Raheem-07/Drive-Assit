@@ -17,8 +17,8 @@ const fields = [
   { name: 'category', label: 'Category', type: 'select', required: true, options: [] },
   { name: 'price', label: 'Price (Rs.)', type: 'number', required: true, min: 0 },
   { name: 'stock', label: 'Stock quantity', type: 'number', required: true, min: 0, step: 1 },
-  { name: 'image', label: 'Image URL', placeholder: 'Optional image URL' },
-  { name: 'upload', label: 'Choose image file (preview only)', type: 'file' },
+  { name: 'status', label: 'Catalog status', type: 'select', required: true, options: ['Active', 'Inactive'], defaultValue: 'Active' },
+  { name: 'image', label: 'Image URL', placeholder: 'HTTPS image URL' },
   { name: 'description', label: 'Description', type: 'textarea', required: true },
 ]
 
@@ -45,6 +45,7 @@ export default function AdminProductsPage() {
         specifications: {},
         createdAt: new Date().toISOString().slice(0, 10),
         active: true,
+        status: values.status,
       }, ...current])
     }
     setShowForm(false)
@@ -57,16 +58,16 @@ export default function AdminProductsPage() {
 
   return (
     <div className="admin-page">
-      <AdminPageIntro title="Product management" description="Maintain the sample parts catalog. Add, edit, and delete actions update browser demo state only." onAdd={() => { setEditingProduct(null); setShowForm(true) }} addLabel="Add product" />
+      <AdminPageIntro title="Product management" description="Manage backend products, pricing, images, activation and stock. Deleting a product deactivates it to preserve order history." onAdd={() => { setEditingProduct(null); setShowForm(true) }} addLabel="Add product" />
       <AdminListingControls query={list.query} onQueryChange={list.updateQuery} searchPlaceholder="Search product or brand" filters={categoryFilters} values={list.filterValues} onFilterChange={list.updateFilter} onClear={list.clearFilters} />
       <section className="admin-panel admin-list-panel">
-        <div className="admin-panel-heading"><div><h3>Products <span className="admin-count">{list.filteredRows.length}</span></h3><p>Sample inventory · image selection is not uploaded</p></div></div>
+        <div className="admin-panel-heading"><div><h3>Products <span className="admin-count">{list.filteredRows.length}</span></h3><p>Stock and prices are managed by the backend</p></div></div>
         <AdminDataTable rows={list.pageRows} columns={[
           { key: 'name', label: 'Product', render: (product) => <div className="admin-product-cell">{product.image ? <img src={product.image} alt="" loading="lazy" /> : <span className="admin-product-placeholder"><Plus size={16} /></span>}<span><strong>{product.name}</strong><small>{product.brand}</small></span></div> },
           { key: 'category', label: 'Category' },
           { key: 'price', label: 'Price', render: (product) => formatAdminPrice(product.price) },
           { key: 'stock', label: 'Stock', render: (product) => <strong className={product.stock <= 5 ? 'admin-low-stock' : ''}>{product.stock}</strong> },
-          { key: 'status', label: 'Availability', render: (product) => <AdminStatusBadge status={product.stock > 0 ? 'In stock' : 'Out of stock'} /> },
+          { key: 'status', label: 'Availability', render: (product) => <AdminStatusBadge status={!product.active ? 'Inactive' : product.stock > 0 ? 'In stock' : 'Out of stock'} /> },
           { key: 'actions', label: 'Actions', render: (product) => <div className="admin-row-actions">
             <button type="button" className="admin-row-action" onClick={() => { setEditingProduct(product); setShowForm(true) }}><Pencil size={15} />Edit</button>
             <button type="button" className="admin-row-action action-danger" onClick={() => setDeleteProduct(product)}><Trash2 size={15} />Delete</button>
@@ -74,8 +75,8 @@ export default function AdminProductsPage() {
         ]} emptyTitle="No products match these filters" />
         <AdminPagination page={list.page} pageCount={list.pageCount} total={list.filteredRows.length} pageSize={list.pageSize} onPageChange={list.setPage} />
       </section>
-      {showForm && <AdminRecordDialog title={editingProduct ? 'Edit sample product' : 'Add sample product'} fields={fields.map((field) => field.name === 'category' ? { ...field, options: categories.map((category) => category.name) } : field)} record={editingProduct} submitLabel={editingProduct ? 'Save product' : 'Add product'} onSave={saveProduct} onClose={() => { setShowForm(false); setEditingProduct(null) }} wide />}
-      {deleteProduct && <AdminConfirmDialog title="Delete sample product?" description={`“${deleteProduct.name}” will be removed from this browser's demo catalog.`} confirmLabel="Delete demo product" destructive onCancel={() => setDeleteProduct(null)} onConfirm={removeProduct} />}
+      {showForm && <AdminRecordDialog title={editingProduct ? 'Edit product' : 'Add product'} fields={fields.map((field) => field.name === 'category' ? { ...field, options: categories.map((category) => category.name) } : field)} record={editingProduct} submitLabel={editingProduct ? 'Save product' : 'Add product'} onSave={saveProduct} onClose={() => { setShowForm(false); setEditingProduct(null) }} wide />}
+      {deleteProduct && <AdminConfirmDialog title="Deactivate product?" description={`“${deleteProduct.name}” will be deactivated. Historical order snapshots will be retained.`} confirmLabel="Deactivate product" destructive onCancel={() => setDeleteProduct(null)} onConfirm={removeProduct} />}
     </div>
   )
 }

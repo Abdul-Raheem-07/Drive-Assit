@@ -34,6 +34,7 @@ import AdminBookingsPage from '../features/admin/pages/AdminBookingsPage'
 import AdminReviewsPage from '../features/admin/pages/AdminReviewsPage'
 import AdminSettingsPage from '../features/admin/pages/AdminSettingsPage'
 import ProviderDashboardPage from '../features/provider/pages/ProviderDashboardPage'
+import NotificationsPage from '../features/notifications/pages/NotificationsPage'
 
 const placeholderPages = {
   compare: {
@@ -82,9 +83,14 @@ export default function AppRoutes() {
         <Route path="parts" element={<PartsPage />} />
         <Route path="parts/:productId" element={<ProductPage />} />
         <Route path="cart" element={<CartPage />} />
-        <Route path="checkout" element={<CheckoutPage />} />
-        <Route path="my-orders" element={<OrdersPage />} />
-        <Route path="my-orders/:orderId" element={<OrderDetailsPage />} />
+        <Route element={<RequireAuth />}>
+          <Route path="notifications" element={<NotificationsPage />} />
+        </Route>
+        <Route element={<RequireAuth allowedRoles={['customer']} />}>
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="my-orders" element={<OrdersPage />} />
+          <Route path="my-orders/:orderId" element={<OrderDetailsPage />} />
+        </Route>
         <Route path="services" element={<ServicesPage />} />
         <Route path="services/:serviceId" element={<ServiceDetailsPage />} />
         <Route path="providers" element={<ProvidersPage />} />

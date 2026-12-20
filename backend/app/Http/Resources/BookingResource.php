@@ -14,6 +14,7 @@ class BookingResource extends JsonResource
 
         return [
             'reference' => $this->reference,
+            'id' => $this->reference,
             'service_id' => $this->service_id,
             'provider_id' => $this->providerProfile?->slug,
             'service' => [
@@ -29,8 +30,10 @@ class BookingResource extends JsonResource
                 'location' => $this->provider_city_snapshot,
             ],
             'customer' => [
+                'id' => $this->customer_id,
                 'name' => $this->customer_name_snapshot,
                 'phone' => $this->customer_phone_snapshot,
+                'email' => $request->is('api/admin/*') ? $this->customer?->email : null,
             ],
             'vehicle_make' => $this->vehicle_make,
             'vehicle_model' => $this->vehicle_model,
