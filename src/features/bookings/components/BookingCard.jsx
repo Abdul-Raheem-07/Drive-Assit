@@ -1,13 +1,11 @@
 import { ArrowRight, CalendarDays, Clock3 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useAdminData } from '../../admin/context/AdminDataContext'
 import BookingStatusBadge from './BookingStatusBadge'
 import { formatPrice } from '../../parts/components/formatPrice'
 
 export default function BookingCard({ booking }) {
-  const { providers, services } = useAdminData()
-  const service = services.find((item) => item.id === booking.serviceId) || booking.serviceSnapshot
-  const provider = providers.find((item) => item.id === booking.providerId) || booking.providerSnapshot
+  const service = booking.serviceSnapshot
+  const provider = booking.providerSnapshot
   if (!service || !provider) return null
 
   return (
@@ -15,7 +13,7 @@ export default function BookingCard({ booking }) {
       <div className="booking-history-icon"><CalendarDays size={20} aria-hidden="true" /></div>
       <div className="booking-history-main">
         <div className="booking-history-top">
-          <div><span className="card-kicker">Demo reference</span><h2>{booking.id}</h2></div>
+          <div><span className="card-kicker">Booking reference</span><h2>{booking.id}</h2></div>
           <BookingStatusBadge status={booking.status} />
         </div>
         <p className="booking-history-service">{service.name} · {provider.name}</p>
@@ -25,7 +23,7 @@ export default function BookingCard({ booking }) {
         </div>
         <div className="booking-history-bottom">
           <strong>{formatPrice(booking.price)}</strong>
-          <Link to={`/my-bookings/${booking.id}`}>View details <ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link to={`/my-bookings/${encodeURIComponent(booking.id)}`}>View details <ArrowRight size={14} aria-hidden="true" /></Link>
         </div>
       </div>
     </article>

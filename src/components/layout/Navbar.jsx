@@ -20,6 +20,9 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { itemCount } = useCart()
   const { user, isAuthLoading } = useAuth()
+  const accountPath = user?.role === 'provider'
+    ? '/provider/dashboard'
+    : user?.role === 'admin' ? '/admin' : '/profile'
   const closeMenu = () => setMenuOpen(false)
 
   return (
@@ -44,7 +47,7 @@ export default function Navbar() {
           </Link>
           {!isAuthLoading && (user ? (
             <>
-              <Link className="login-link nav-account-link" to="/profile">{user.name}</Link>
+              <Link className="login-link nav-account-link" to={accountPath}>{user.name}</Link>
               <LogoutButton className="login-link" />
             </>
           ) : (
@@ -77,7 +80,7 @@ export default function Navbar() {
           </Link>
           {!isAuthLoading && (user ? (
             <>
-              <Link className="mobile-nav-link" to="/profile" onClick={closeMenu}>{user.name}</Link>
+              <Link className="mobile-nav-link" to={accountPath} onClick={closeMenu}>{user.name}</Link>
               <LogoutButton className="mobile-nav-link" onClick={closeMenu} />
             </>
           ) : (

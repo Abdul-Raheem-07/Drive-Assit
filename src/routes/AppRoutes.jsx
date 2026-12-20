@@ -33,6 +33,7 @@ import AdminOrdersPage from '../features/admin/pages/AdminOrdersPage'
 import AdminBookingsPage from '../features/admin/pages/AdminBookingsPage'
 import AdminReviewsPage from '../features/admin/pages/AdminReviewsPage'
 import AdminSettingsPage from '../features/admin/pages/AdminSettingsPage'
+import ProviderDashboardPage from '../features/provider/pages/ProviderDashboardPage'
 
 const placeholderPages = {
   compare: {
@@ -88,9 +89,14 @@ export default function AppRoutes() {
         <Route path="services/:serviceId" element={<ServiceDetailsPage />} />
         <Route path="providers" element={<ProvidersPage />} />
         <Route path="providers/:providerId" element={<ProviderProfilePage />} />
-        <Route path="book-service/:serviceId" element={<BookingPage />} />
-        <Route path="my-bookings" element={<BookingsPage />} />
-        <Route path="my-bookings/:bookingId" element={<BookingDetailsPage />} />
+        <Route element={<RequireAuth allowedRoles={['customer']} />}>
+          <Route path="book-service/:serviceId" element={<BookingPage />} />
+          <Route path="my-bookings" element={<BookingsPage />} />
+          <Route path="my-bookings/:bookingId" element={<BookingDetailsPage />} />
+        </Route>
+        <Route element={<RequireAuth allowedRoles={['provider']} />}>
+          <Route path="provider/dashboard" element={<ProviderDashboardPage />} />
+        </Route>
         {Object.entries(placeholderPages).map(([path, page]) => (
           <Route key={path} path={path} element={<PlaceholderPage {...page} />} />
         ))}

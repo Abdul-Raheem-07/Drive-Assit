@@ -1,6 +1,6 @@
 export function getRoleHomePath(user) {
   if (user.role === 'admin') return '/admin'
-  if (user.role === 'provider') return '/profile'
+  if (user.role === 'provider') return '/provider/dashboard'
   return '/'
 }
 

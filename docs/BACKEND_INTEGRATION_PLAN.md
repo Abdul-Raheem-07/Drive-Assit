@@ -2,7 +2,7 @@
 
 ## Scope and current boundary (updated after Phase 7)
 
-Most business modules still use fictional in-repository fixtures and browser-local demo state. As of Phase 7, registration, login, token-backed current-user restoration, logout, and basic profile updates are connected to the Laravel Sanctum API. The application still has no live inventory, provider availability, order/booking fulfillment, payment processing, or admin CRUD API. Demo actions must not be presented as production transactions.
+Authentication and the Phase 9 services/provider/bookings workflow now call Laravel Sanctum-backed API endpoints. Service/provider seed records are explicitly marked as demo catalogue content. Customer bookings are stored server-side with pending/accepted/rejected/in-progress/completed/cancelled statuses; they are separate from the local admin demo booking fixtures. Products/cart/checkout/orders, provider approval controls, reviews, payments, and admin CRUD remain demo-only and are not represented as backend features.
 
 ## Existing frontend data and state
 
@@ -10,10 +10,11 @@ Most business modules still use fictional in-repository fixtures and browser-loc
 |---|---|---|
 | Parts | `src/data/products.js`: `id`, `name`, `brand`, category name, numeric `price`, description, image URL, specifications, `stock`, `featured`, `createdAt` | Cart stores product IDs and quantities in `drive-assist-cart-v1`; product records remain in fixture/admin demo state |
 | Categories | `src/data/categories.js`: category names as strings; admin state expands these into records with `id`, `name`, `description`, `status` | Admin catalog in `drive-assist-admin-demo-v1` |
-| Services | `src/data/services.js`: `id`, name/category, description, image, starting price, duration, popularity, locations, provider IDs, features | Admin demo state |
-| Providers | `src/data/providers.js`: identity, category, service IDs, description, location, sample rating/reviews, starting price, availability, contact placeholders, time slots | Admin demo state; approval and active status are added by the admin fixture |
+| Services | Demo seed rows in `service_categories` and `services`; API returns category, description, image, base/provider price, duration, locations, provider IDs, features, and `is_demo` | Laravel database |
+| Providers | Demo seed rows in `provider_profiles` and `provider_services`; API returns only approved/active public profiles, service prices, and `is_demo`. Ratings/reviews are not fabricated. | Laravel database |
 | Orders | `src/data/sampleOrders.js`: ID, date/status, COD label, delivery details, product IDs/quantities, delivery charge | Admin demo status is saved locally; seed order lines keep item name/brand/image/unit-price snapshots for history |
-| Bookings | `src/data/sampleBookings.js`: reference, service/provider IDs, customer/vehicle/schedule fields, price, demo status, creation date | `drive-assist-demo-bookings-v1`; serialization excludes customer contact, address, registration, and notes, but retains service/provider display snapshots |
+| Customer bookings | Laravel booking resource: reference, service/provider/customer snapshots, vehicle/schedule/address, price/currency, status, timezone, and timestamps | Laravel database; customer ownership and provider scoping are enforced server-side |
+| Admin demo bookings | `src/data/sampleBookings.js`: reference, service/provider IDs, customer/vehicle/schedule fields, price, demo status, creation date | `drive-assist-demo-bookings-v1`; remains isolated for the local Admin Dashboard |
 | Users/reviews | `src/data/sampleAdminUsers.js` and `src/data/sampleAdminReviews.js` | Admin demo state; user persistence is intentionally limited to ID, role, and status |
 
 `AdminDataContext` owns the shared in-browser catalog and order fixtures. `CartContext` and `BookingContext` own cart and booking state. These contexts are appropriate for the current offline demo, but should not become a substitute for server-side authorization or transactional rules.
@@ -53,8 +54,9 @@ Version the API (for example `/api/v1`), return stable resource IDs, validation 
 | Product catalog | `GET /categories?type=product`, `GET /products`, `GET /products/{product}`, optionally `GET /brands` | Validate filters and page sizes; expose active listings only; search and sort allow-lists; return stock availability without exposing inventory internals |
 | Cart | `GET /cart`, `PUT /cart/items/{product}`, `PATCH /cart/items/{product}`, `DELETE /cart/items/{product}` | Revalidate product status, stock and quantity on each request; provide server-calculated subtotal and currency; optionally merge a validated guest cart after login |
 | Checkout/orders | `POST /orders`, `GET /orders`, `GET /orders/{order}`, `POST /orders/{order}/cancel` | Recalculate all prices, tax/charges, and stock server-side in one transaction; use idempotency keys; snapshot address and line-item values; expose only the current customer's records |
-| Services/providers | `GET /service-categories`, `GET /services`, `GET /services/{service}`, `GET /providers`, `GET /providers/{provider}`, `GET /providers/{provider}/services` | Filter to active/approved public records; expose sample-independent ratings only when backed by eligible reviews |
-| Availability/bookings | `GET /providers/{provider}/availability`, `POST /bookings`, `GET /bookings`, `GET /bookings/{booking}`, `POST /bookings/{booking}/cancel` | Validate service/provider relationship, date, time zone, availability and cancellation policy on the server; reserve atomically and return a request/confirmation status that reflects actual provider workflow |
+| Services/providers | Implemented: `GET /service-categories`, `/services`, `/services/{service}`, `/providers`, `/providers/{provider}`, `/providers/{provider}/services` | Active services and approved/active providers only; seed records identify demo data; no sample ratings are returned |
+| Availability/bookings | Implemented: `GET /providers/{provider}/availability?service_id=...&date=...`, `POST/GET /bookings`, `GET /bookings/{reference}`, `PATCH /bookings/{reference}/cancel` | Validates assignment, local timezone, availability, and customer cancellation rule; stores provider/service/price/duration snapshots and returns pending status |
+| Provider portal | Implemented: `/provider/dashboard`, `/provider/profile`, `/provider/services`, `/provider/availability`, `/provider/bookings` with supported writes | Sanctum provider role, own-profile scoping, approval restrictions, price/schedule management, and explicit booking transitions |
 | Reviews | `GET /providers/{provider}/reviews`, `POST /reviews`, `PATCH /admin/reviews/{review}/visibility`, `DELETE /admin/reviews/{review}` | Customer ownership and review eligibility checks; moderation actions are admin-only and audited |
 | Admin | `GET/POST /admin/users`, `GET/PATCH /admin/users/{user}`, corresponding resource endpoints for providers, products, categories, services, orders, bookings and reviews | Every route requires server-side admin authorization; validate inputs, use explicit status transition rules, and record privileged actions |
 | Media | `POST /admin/products/{product}/media`, `DELETE /admin/media/{media}` | Validate MIME type, size and image decoding; authorize ownership; use generated storage keys and safe public URLs |
@@ -66,7 +68,7 @@ Admin list endpoints should support bounded `page`/`per_page`, search, and valid
 - Login/register/profile pages use the Laravel Sanctum API for authentication and basic profile updates. The forgot-password flow remains a UI-only demonstration until a reset endpoint and delivery service are implemented.
 - The React route guard uses the authenticated user's returned role to improve navigation. It is not an access-control boundary; protected API routes must enforce authorization on the server.
 - Use server-side customer ownership checks for profile, cart, order, booking, and review data.
-- Restrict provider actions to the authenticated provider profile and only its services/bookings.
+- Restrict provider actions to the authenticated provider profile and only its services/bookings. Provider self-service is connected; approvals are still not exposed as a provider/admin action in this phase.
 - Restrict every `/admin/*` API to an authenticated, authorized admin; consider policies/gates and least privilege, with audit records for approvals, suspensions, status changes, and deletes.
 - Model order, booking, provider approval, and review visibility as explicit server-side state machines. Reject illegal transitions even when a client submits a forged status.
 - Protect authentication and write endpoints with CSRF/session controls, rate limits, input validation, and appropriate logging. Do not return password hashes or private provider/customer fields in public serializers.
@@ -91,14 +93,14 @@ Admin list endpoints should support bounded `page`/`per_page`, search, and valid
 
 ## Frontend integration architecture
 
-Keep current sample fixtures as an offline/demo adapter for business modules that do not yet have APIs. Authentication is already API-backed. For subsequent integrations:
+Keep current sample fixtures as an offline/demo adapter for business modules that do not yet have APIs. Authentication and the services/provider/bookings phase are API-backed. The local admin booking context intentionally remains separate. For subsequent integrations:
 
 1. Define typed-by-convention request/response shapes and error contracts before wiring screens.
 2. Add a single same-origin HTTP client under `src/api/` for credentials, CSRF initialization, JSON parsing, timeouts, and structured API errors.
 3. Put resource calls in feature-owned modules (for example `features/parts/api/products.js`, `features/orders/api/orders.js`, `features/bookings/api/bookings.js`) rather than calling `fetch` from components.
 4. Separate the demo repository from the API repository behind a small feature data-access boundary; select demo mode explicitly, never silently fall back to fixtures on a failed production API request.
 5. Replace local cart authority with server recalculation after authentication while retaining a clearly labelled guest-cart experience if required.
-6. Load order and booking histories from authenticated endpoints; send mutations and then reconcile from the server response.
+6. Load order history from authenticated endpoints; customer booking history/details/cancellation already use the API. The provider portal also updates its own booking statuses through role-protected endpoints.
 7. Keep transient form state local. Do not persist passwords, payment credentials, checkout contact details, or registration data in browser storage.
 8. Add contract/integration tests for authorization, validation, transactional totals/stock, and booking availability before enabling real checkout or provider confirmation.
 
@@ -117,9 +119,9 @@ Keep current sample fixtures as an offline/demo adapter for business modules tha
 
 - The UI displays PKR-style `Rs` amounts but fixtures contain no explicit currency field.
 - Product category names are currently strings; they should become stable category IDs on the API.
-- Sample provider ratings and availability are illustrative and must not be reused as live business facts.
+- Sample provider ratings are not exposed as real ratings. Demo availability comes from seeded weekly provider schedules; booking slots are calculated by the API in `Asia/Karachi`.
 - Login, customer/provider registration, current-user restoration, logout, and basic profile updates use the Laravel API. Bearer tokens are stored in sessionStorage by default or localStorage when “Remember me” is selected; they remain JavaScript-accessible and are not an HttpOnly-cookie session.
 - The frontend does not call the admin access-check endpoint during route rendering. Admin dashboard data and CRUD actions remain local demo state; server-side admin APIs are still required.
 - Password recovery remains a UI-only flow with no matching backend endpoint.
 - Demo checkout does not create an order record; order history remains separate sample data.
-- Booking snapshots and local persistence are demonstration aids, not a durable or privacy-reviewed production store.
+- Customer booking requests are persisted in the configured development database, but the seeded services/providers are demo records. Production still requires reviewed retention, notification, cancellation, rescheduling, audit, and booking-concurrency policies.
