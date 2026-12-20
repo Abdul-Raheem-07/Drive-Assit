@@ -106,7 +106,10 @@ class ServiceDirectoryController extends Controller
                 $builder->where('business_name', 'like', '%'.$search.'%')
                     ->orWhere('description', 'like', '%'.$search.'%')
                     ->orWhere('city', 'like', '%'.$search.'%')
-                    ->orWhereHas('services', fn (Builder $services) => $services->where('services.name', 'like', '%'.$search.'%'));
+                    ->orWhereHas('services', fn (Builder $services) => $services
+                        ->where('services.name', 'like', '%'.$search.'%')
+                        ->where('services.is_active', true)
+                        ->where('provider_services.is_active', true));
             });
         }
 
@@ -118,7 +121,10 @@ class ServiceDirectoryController extends Controller
         }
 
         if (! empty($filters['category'])) {
-            $query->where('service_category', $filters['category']);
+            $query->whereHas('services', fn (Builder $services) => $services
+                ->where('services.service_category_id', $filters['category'])
+                ->where('services.is_active', true)
+                ->where('provider_services.is_active', true));
         }
 
         if (! empty($filters['location'])) {

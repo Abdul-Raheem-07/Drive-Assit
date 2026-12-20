@@ -10,7 +10,7 @@ export default function ProviderCard({ provider }) {
           ? <img src={provider.image} alt="" loading="lazy" />
           : <div className="sample-image-placeholder" aria-hidden="true">Provider</div>}
         <span className={`provider-availability${provider.available ? '' : ' provider-availability-busy'}`}>
-          <span />{provider.available ? 'Approved services listed' : 'No services listed'}
+          <span />{provider.is_demo ? 'Demo profile · not a real business' : provider.available ? 'Approved services listed' : 'No services listed'}
         </span>
       </div>
       <p className="service-market-category">{provider.category}{provider.is_demo ? ' · Demo profile' : ''}</p>
@@ -25,7 +25,7 @@ export default function ProviderCard({ provider }) {
       <div className="provider-market-footer">
         <span>{provider.startingPrice == null
           ? 'See service pricing'
-          : <>From <strong>{formatPrice(provider.startingPrice)}</strong></>}</span>
+          : <>{provider.is_demo ? 'Sample price · ' : 'From '}<strong>{formatPrice(provider.startingPrice)}</strong></>}</span>
         <Link className="service-view-button" to={`/providers/${provider.id}`}>View profile <ArrowRight size={15} aria-hidden="true" /></Link>
       </div>
     </article>

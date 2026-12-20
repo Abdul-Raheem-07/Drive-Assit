@@ -17,7 +17,7 @@ class ProviderDirectoryRequest extends FormRequest
         return [
             'search' => ['sometimes', 'string', 'max:120'],
             'service_id' => ['sometimes', 'string', Rule::exists('services', 'id')->where('is_active', true)],
-            'category' => ['sometimes', 'string', Rule::in(['repair', 'towing', 'ev-charging', 'tyres', 'inspection', 'detailing', 'other'])],
+            'category' => ['sometimes', 'string', Rule::exists('service_categories', 'id')->where('is_active', true)],
             'location' => ['sometimes', 'string', 'max:100'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
         ];

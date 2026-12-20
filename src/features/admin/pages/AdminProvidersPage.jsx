@@ -34,7 +34,7 @@ export default function AdminProvidersPage() {
         <div className="admin-panel-heading"><div><h3>Service providers <span className="admin-count">{list.filteredRows.length}</span></h3><p>Approval decisions are persisted by the backend</p></div></div>
         <AdminDataTable rows={list.pageRows} columns={[
           { key: 'name', label: 'Provider', render: (provider) => <div className="admin-person-cell">{provider.image ? <img className="admin-provider-avatar" src={provider.image} alt="" /> : <span className="admin-user-avatar">{provider.name.slice(0, 2)}</span>}<span><strong>{provider.name}</strong><small>{provider.location}</small></span></div> },
-          { key: 'category', label: 'Category' },
+          { key: 'category', label: 'Primary category', render: (provider) => provider.serviceCategories?.length ? provider.serviceCategories.join(', ') : provider.category },
           { key: 'rating', label: 'Rating', render: (provider) => <span className="admin-rating">{provider.rating === '—' ? 'No ratings' : <>★ {provider.rating} <small>({provider.reviewCount})</small></>}</span> },
           { key: 'approvalStatus', label: 'Approval', render: (provider) => <AdminStatusBadge status={provider.approvalStatus} /> },
           { key: 'actions', label: 'Actions', render: (provider) => <div className="admin-row-actions">
@@ -54,7 +54,7 @@ export default function AdminProvidersPage() {
             <h3>{selectedProvider.name}</h3><p>{selectedProvider.description}</p>
           </div>
           <div className="admin-detail-list">
-            <p><span>Service category</span><strong>{selectedProvider.category}</strong></p>
+            <p><span>Service categories</span><strong>{selectedProvider.serviceCategories?.join(', ') || selectedProvider.category}</strong></p>
             <p><span>Location</span><strong>{selectedProvider.location || '—'}</strong></p>
             <p><span>Address</span><strong>{selectedProvider.address || '—'}</strong></p>
             <p><span>Contact email</span><strong>{selectedProvider.contactEmail || '—'}</strong></p>

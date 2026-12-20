@@ -25,6 +25,7 @@ const serviceCategories = [
   ['tyres', 'Tyres & Wheels'],
   ['inspection', 'Inspection & Diagnostics'],
   ['detailing', 'Cleaning & Detailing'],
+  ['battery-electrical', 'Battery & Electrical'],
   ['other', 'Other Automotive Services'],
 ]
 

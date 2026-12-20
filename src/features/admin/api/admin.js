@@ -18,13 +18,14 @@ async function allPages(path) {
 }
 
 export async function getAdminSnapshot() {
-  const [dashboard, users, providers, products, categories, services, serviceCategories, orders, bookings, reviews, settings] = await Promise.all([
+  const [dashboard, users, providers, products, categories, services, cars, serviceCategories, orders, bookings, reviews, settings] = await Promise.all([
     apiRequest('/admin/dashboard'),
     allPages('/admin/users'),
     allPages('/admin/providers'),
     allPages('/admin/products'),
     allPages('/admin/categories'),
     allPages('/admin/services'),
+    allPages('/admin/cars'),
     listServiceCategories(),
     allPages('/admin/orders'),
     allPages('/admin/bookings'),
@@ -38,6 +39,7 @@ export async function getAdminSnapshot() {
     products,
     categories,
     services,
+    cars,
     serviceCategories,
     orders,
     bookings,

@@ -7,6 +7,8 @@ use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\User;
+use Database\Seeders\ServiceCatalogSeeder;
+use Illuminate\Support\Facades\Artisan;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -79,6 +81,65 @@ class ServiceBookingTest extends TestCase
             ->assertJsonMissing(['id' => $suspended['provider']->slug]);
 
         $this->getJson('/api/providers/pending-garage')->assertNotFound();
+    }
+
+    public function test_provider_directory_filters_by_every_linked_service_category(): void
+    {
+        $fixture = $this->createProviderFixture();
+        $batteryCategory = ServiceCategory::query()->updateOrCreate(
+            ['id' => 'battery-electrical'],
+            ['name' => 'Battery & Electrical', 'is_active' => true, 'is_demo' => false],
+        );
+        $batteryService = Service::query()->create([
+            'id' => 'battery-check',
+            'service_category_id' => $batteryCategory->id,
+            'name' => 'Battery Check',
+            'description' => 'Battery health check.',
+            'base_price' => 1500,
+            'duration_minutes' => 45,
+            'duration_label' => '45 minutes',
+            'is_active' => true,
+        ]);
+        $fixture['provider']->services()->attach($batteryService->id, [
+            'price' => 1600,
+            'duration_minutes' => 45,
+            'is_active' => true,
+        ]);
+
+        $this->getJson('/api/providers?category=battery-electrical')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $fixture['provider']->slug)
+            ->assertJsonFragment(['id' => 'battery-electrical', 'name' => 'Battery & Electrical'])
+            ->assertJsonFragment(['category_id' => 'battery-electrical'])
+            ->assertJsonFragment(['category_id' => 'repair']);
+    }
+
+    public function test_seeded_demo_providers_cover_active_services_without_overwriting_moderation(): void
+    {
+        Artisan::call('db:seed', ['--class' => ServiceCatalogSeeder::class]);
+
+        foreach (Service::query()->where('is_active', true)->get() as $service) {
+            $this->assertTrue(
+                ProviderProfile::query()
+                    ->where('approval_status', 'approved')
+                    ->where('is_active', true)
+                    ->whereHas('services', fn ($query) => $query
+                        ->where('services.id', $service->id)
+                        ->where('provider_services.is_active', true))
+                    ->exists(),
+                "No approved active sample provider is linked to {$service->id}.",
+            );
+        }
+
+        $profile = ProviderProfile::query()->where('slug', 'demo-roadside-support')->firstOrFail();
+        $profile->update(['approval_status' => 'pending', 'is_active' => false]);
+        Artisan::call('db:seed', ['--class' => ServiceCatalogSeeder::class]);
+
+        $this->assertDatabaseHas('provider_profiles', [
+            'id' => $profile->id,
+            'approval_status' => 'pending',
+            'is_active' => false,
+        ]);
     }
 
     public function test_customer_can_book_an_available_slot_and_receives_immutable_snapshots(): void

@@ -19,6 +19,7 @@ const serviceCategories = [
   { value: 'tyres', label: 'Tyre & wheel services' },
   { value: 'inspection', label: 'Inspection & diagnostics' },
   { value: 'detailing', label: 'Car wash & detailing' },
+  { value: 'battery-electrical', label: 'Battery & electrical' },
   { value: 'other', label: 'Other automotive services' },
 ]
 

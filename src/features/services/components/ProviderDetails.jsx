@@ -18,7 +18,7 @@ export default function ProviderDetails({ provider, services = sampleServices })
             ? <img src={provider.image} alt="" />
             : <span className="sample-image-placeholder" aria-hidden="true">Provider</span>}
           <div>
-            <p className="eyebrow">{provider.category}{provider.is_demo ? ' · Demo profile' : ''}</p>
+            <p className="eyebrow">{provider.category}{provider.is_demo ? ' · Demo profile · not a real business' : ''}</p>
             <h1>{provider.name}</h1>
             <p><MapPin size={15} aria-hidden="true" /> {provider.location || 'Service area not listed'}</p>
           </div>
@@ -26,14 +26,14 @@ export default function ProviderDetails({ provider, services = sampleServices })
         <div className="provider-profile-section">
           <h2>About this provider</h2>
           <p>{provider.description}</p>
-          {provider.is_demo && <p className="provider-demo-note">This provider profile is seeded demo content.</p>}
+          {provider.is_demo && <p className="provider-demo-note">Sample content only. This profile, contact details, service prices, and availability are not a real business offer.</p>}
         </div>
         <div className="provider-profile-section">
           <h2>Services offered</h2>
           <div className="provider-offered-services">
             {offeredServices.map((service) => (
               <Link to={`/services/${service.id}`} key={service.id}>
-                <span>{service.name}</span><strong>From Rs {Number(service.startingPrice || 0).toLocaleString('en-PK')}</strong>
+                <span>{service.name}</span><strong>{provider.is_demo ? 'Sample price · ' : 'From Rs '}{Number(service.startingPrice || 0).toLocaleString('en-PK')}</strong>
               </Link>
             ))}
             {!offeredServices.length && <p>No services are currently listed for this provider.</p>}
@@ -45,7 +45,7 @@ export default function ProviderDetails({ provider, services = sampleServices })
       <aside className="provider-profile-sidebar">
         <div className="provider-availability-card">
           <span className={`provider-availability${provider.available && isApprovedAndActive ? '' : ' provider-availability-busy'}`}>
-          <span />{provider.available && isApprovedAndActive ? 'Approved provider' : 'Not currently accepting requests'}
+          <span />{provider.is_demo ? 'Demo listing · not verified' : provider.available && isApprovedAndActive ? 'Approved provider' : 'Not currently accepting requests'}
           </span>
           {provider.startingPrice != null && <><p>Starting price</p><strong>Rs {provider.startingPrice.toLocaleString('en-PK')}</strong></>}
           <h2><CalendarDays size={17} aria-hidden="true" /> Booking availability</h2>

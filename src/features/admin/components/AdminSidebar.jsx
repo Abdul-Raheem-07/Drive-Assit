@@ -1,7 +1,7 @@
 import {
   BarChart3, CalendarDays, ClipboardList, FolderTree, Gauge, LogOut,
   MessageSquareText, Package, Settings, ShoppingBag, Users, Wrench, X,
-  ArrowLeft, Store,
+  ArrowLeft, Store, CarFront,
 } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import LogoutButton from '../../../components/auth/LogoutButton'
@@ -11,6 +11,7 @@ const navigation = [
   { label: 'Users', path: '/admin/users', icon: Users },
   { label: 'Providers', path: '/admin/providers', icon: Store },
   { label: 'Products', path: '/admin/products', icon: Package },
+  { label: 'Cars', path: '/admin/cars', icon: CarFront },
   { label: 'Categories', path: '/admin/categories', icon: FolderTree },
   { label: 'Services', path: '/admin/services', icon: Wrench },
   { label: 'Orders', path: '/admin/orders', icon: ShoppingBag },

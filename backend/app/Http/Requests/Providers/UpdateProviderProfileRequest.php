@@ -17,7 +17,7 @@ class UpdateProviderProfileRequest extends FormRequest
     {
         return [
             'business_name' => ['sometimes', 'required', 'string', 'max:160'],
-            'service_category' => ['sometimes', 'required', 'string', Rule::in(['repair', 'towing', 'ev-charging', 'tyres', 'inspection', 'detailing', 'other'])],
+            'service_category' => ['sometimes', 'required', 'string', Rule::in(['repair', 'towing', 'ev-charging', 'tyres', 'inspection', 'detailing', 'battery-electrical', 'other'])],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'address' => ['sometimes', 'required', 'string', 'max:500'],
             'city' => ['sometimes', 'required', 'string', 'max:100'],

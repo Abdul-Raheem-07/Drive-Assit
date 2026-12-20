@@ -3,7 +3,6 @@ import AppLayout from '../layouts/AppLayout'
 import AuthLayout from '../layouts/AuthLayout'
 import HomePage from '../pages/HomePage'
 import NotFoundPage from '../pages/NotFoundPage'
-import Container from '../components/common/Container'
 import RequireAuth from '../components/auth/RequireAuth'
 import LoginPage from '../pages/auth/LoginPage'
 import RegisterPage from '../pages/auth/RegisterPage'
@@ -35,23 +34,8 @@ import AdminReviewsPage from '../features/admin/pages/AdminReviewsPage'
 import AdminSettingsPage from '../features/admin/pages/AdminSettingsPage'
 import ProviderDashboardPage from '../features/provider/pages/ProviderDashboardPage'
 import NotificationsPage from '../features/notifications/pages/NotificationsPage'
-
-const placeholderPages = {
-  compare: {
-    title: 'Compare cars',
-    description: 'Vehicle comparison is coming soon. The comparison experience will be added by the relevant project team.',
-  },
-}
-
-function PlaceholderPage({ title, description }) {
-  return (
-    <Container className="placeholder-page">
-      <p className="eyebrow">Drive Assist</p>
-      <h1>{title}</h1>
-      <p>{description}</p>
-    </Container>
-  )
-}
+import CompareCarsPage from '../features/cars/pages/CompareCarsPage'
+import AdminCarsPage from '../features/admin/pages/AdminCarsPage'
 
 export default function AppRoutes() {
   return (
@@ -62,6 +46,7 @@ export default function AppRoutes() {
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="providers" element={<AdminProvidersPage />} />
           <Route path="products" element={<AdminProductsPage />} />
+          <Route path="cars" element={<AdminCarsPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
           <Route path="services" element={<AdminServicesPage />} />
           <Route path="orders" element={<AdminOrdersPage />} />
@@ -81,6 +66,7 @@ export default function AppRoutes() {
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
         <Route path="parts" element={<PartsPage />} />
+        <Route path="compare" element={<CompareCarsPage />} />
         <Route path="parts/:productId" element={<ProductPage />} />
         <Route path="cart" element={<CartPage />} />
         <Route element={<RequireAuth />}>
@@ -103,9 +89,6 @@ export default function AppRoutes() {
         <Route element={<RequireAuth allowedRoles={['provider']} />}>
           <Route path="provider/dashboard" element={<ProviderDashboardPage />} />
         </Route>
-        {Object.entries(placeholderPages).map(([path, page]) => (
-          <Route key={path} path={path} element={<PlaceholderPage {...page} />} />
-        ))}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

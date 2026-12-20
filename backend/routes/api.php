@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\CarController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OrderController;
@@ -33,6 +34,9 @@ Route::get('/product-categories', [ProductCategoryController::class, 'index']);
 Route::get('/products/{product}/reviews', [ReviewController::class, 'publicForProduct']);
 Route::get('/services/{service}/reviews', [ReviewController::class, 'publicForService']);
 Route::get('/providers/{provider}/reviews', [ReviewController::class, 'publicForProvider']);
+Route::get('/cars', [CarController::class, 'index']);
+Route::get('/cars/compare', [CarController::class, 'compare']);
+Route::get('/cars/{car}', [CarController::class, 'show'])->whereNumber('car');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -96,6 +100,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/reviews', [ReviewController::class, 'adminIndex']);
         Route::patch('/reviews/{review}/status', [ReviewController::class, 'moderate']);
         Route::delete('/reviews/{review}', [ReviewController::class, 'adminDestroy']);
+        Route::get('/cars', [CarController::class, 'adminIndex']);
+        Route::post('/cars', [CarController::class, 'store']);
+        Route::put('/cars/{car}', [CarController::class, 'update'])->whereNumber('car');
+        Route::patch('/cars/{car}', [CarController::class, 'update'])->whereNumber('car');
+        Route::delete('/cars/{car}', [CarController::class, 'deactivate'])->whereNumber('car');
     });
 
     Route::middleware('role:customer')->group(function () {

@@ -51,7 +51,7 @@ class UpdateProfileRequest extends FormRequest
                 'sometimes',
                 'required',
                 'string',
-                Rule::in(['repair', 'towing', 'ev-charging', 'tyres', 'inspection', 'detailing', 'other']),
+                Rule::in(['repair', 'towing', 'ev-charging', 'tyres', 'inspection', 'detailing', 'battery-electrical', 'other']),
             ],
             'provider_profile.description' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'provider_profile.address' => ['sometimes', 'required', 'string', 'max:500'],

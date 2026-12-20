@@ -28,13 +28,28 @@ export function normalizeService(service) {
 }
 
 export function normalizeProvider(provider) {
+  const serviceCategories = provider.service_categories || []
+  const services = provider.services || []
+  const servicePrices = services.map((service) => Number(service.price)).filter(Number.isFinite)
+
   return {
     ...provider,
     category: provider.category || 'Automotive Services',
-    serviceIds: provider.service_ids || [],
-    rating: null,
-    reviewCount: 0,
-    startingPrice: provider.starting_price == null ? null : Number(provider.starting_price),
+    serviceIds: provider.service_ids || services.map((service) => service.id),
+    serviceCategories: serviceCategories.length
+      ? serviceCategories
+      : services.filter((service) => service.category_id).map((service) => ({
+        id: service.category_id,
+        name: service.category || 'Automotive Services',
+      })),
+    serviceCategoryIds: serviceCategories.length
+      ? serviceCategories.map((category) => category.id)
+      : services.map((service) => service.category_id).filter(Boolean),
+    rating: provider.average_rating == null ? null : Number(provider.average_rating),
+    reviewCount: Number(provider.reviews_count || 0),
+    startingPrice: provider.starting_price == null
+      ? (servicePrices.length ? Math.min(...servicePrices) : null)
+      : Number(provider.starting_price),
     approvalStatus: provider.approval_status === 'approved' ? 'Approved' : provider.approval_status,
     active: provider.available,
     image: provider.image || '',

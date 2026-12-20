@@ -38,7 +38,7 @@ class RegisterRequest extends FormRequest
             'service_category' => [
                 $providerRegistration ? 'required' : 'prohibited',
                 'string',
-                Rule::in(['repair', 'towing', 'ev-charging', 'tyres', 'inspection', 'detailing', 'other']),
+                Rule::in(['repair', 'towing', 'ev-charging', 'tyres', 'inspection', 'detailing', 'battery-electrical', 'other']),
             ],
             'address' => [$providerRegistration ? 'required' : 'prohibited', 'string', 'max:500'],
             'description' => [$providerRegistration ? 'sometimes' : 'prohibited', 'nullable', 'string', 'max:5000'],

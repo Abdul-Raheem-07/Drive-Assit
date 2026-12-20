@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ServiceCatalogSeeder::class,
             ProductCatalogSeeder::class,
+            CarComparisonSeeder::class,
         ]);
     }
 }

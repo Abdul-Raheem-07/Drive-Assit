@@ -53,14 +53,15 @@ php artisan migrate:status
 
 The migrations create authentication and provider tables, the service catalogue and availability, bookings, product categories/products, carts/cart items, orders/order items, reviews, notifications, and administrator preferences. The commerce migrations are additive; never use `migrate:fresh`, `db:wipe`, or reset commands on the development database.
 
-Seed clearly-labelled sample service, provider, product, and category records after migrations:
+Seed clearly-labelled sample service, provider, product, category, and car records after migrations:
 
 ```powershell
 php artisan db:seed --class=ServiceCatalogSeeder
 php artisan db:seed --class=ProductCatalogSeeder
+php artisan db:seed --class=CarComparisonSeeder
 ```
 
-The seeder creates demo catalogue records and provider accounts with random, non-login passwords. It does not seed customer bookings or create usable provider credentials. Register a provider through the API to use the provider portal.
+The service/provider seeders create fictional demo profiles across the active service categories, with approval states retained when rerun. They do not seed customer bookings or create usable provider credentials. The car seed contains manually entered, source-attributed Pakistan market listings plus explicitly fictional comparison vehicles; it does not scrape or synchronize source websites. PakWheels source update dates are stored when published; the Kia Lucky Motor Corporation price list and other pages without a published update date use the date checked. Do not treat ex-factory values as on-road prices or used-market asking prices as sale prices. Some unverified specifications are left empty. Source terms/licensing have not been independently cleared for production reuse, and no third-party image assets are copied. Register a provider through the API to create a provider account.
 
 ## Optional admin account seeding
 
@@ -80,6 +81,19 @@ php artisan db:seed --class=AdminUserSeeder
 ```
 
 The default `db:seed` does not create accounts. The admin seeder refuses to run when any required setting is missing.
+
+## Development role test accounts
+
+To create a separate admin, customer, and pending provider test account, set the `DRIVE_ASSIST_TEST_*` values in the ignored local `backend/.env`. Use unique email addresses and passwords of at least 20 characters. The dedicated seeder only runs when `APP_ENV=local` and `DB_DATABASE=drive_assist`; it hashes passwords, makes each user active, and creates the provider profile with pending approval. It never updates or deletes existing users. On reruns, matching active accounts are skipped and their password or provider approval status is preserved.
+
+```powershell
+php artisan config:clear
+php artisan db:seed --class=DevelopmentTestAccountsSeeder
+```
+
+The admin credentials are environment-only; public registration still cannot create admin accounts. Use `/login` in the React app or `POST /api/login` against the API to sign in. To approve the provider, sign in with the test admin, open `/admin/providers`, and approve the matching business. The equivalent backend action is `PATCH /api/admin/providers/{provider-slug}/approval` with `{"status":"approved"}`. Pending providers may use permitted profile/dashboard routes, but booking and other approval-gated actions remain forbidden until approved.
+
+Do not commit the local `.env` or its passwords. Keep these accounts limited to the local development database.
 
 ## Run the API
 
@@ -214,6 +228,24 @@ Product catalogue and active product categories are public. Cart, checkout, and 
 | GET | `/api/orders`, `/api/orders/{reference}` | Customer | Read only the signed-in customer's orders |
 | PATCH | `/api/orders/{reference}/cancel` | Customer | Cancel an eligible order and restore stock |
 
+## Car comparison
+
+The public comparison catalog is database-backed and does not require authentication. Search and filter values are optional; list responses use the standard Laravel pagination metadata.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/cars?search=...&brand=...&model=...&fuel_type=...&price_min=...&price_max=...` | Public | Search active cars by brand, model/variant, fuel, and overlapping price range |
+| GET | `/api/cars/{id}` | Public | Read one active car's stored specifications |
+| GET | `/api/cars/compare?ids[]=1&ids[]=2` | Public | Return specifications for 2–4 distinct active car IDs, in request order |
+| GET | `/api/admin/cars` | Admin | Search and manage active or inactive car records |
+| POST | `/api/admin/cars` | Admin | Create a car record |
+| PUT/PATCH | `/api/admin/cars/{id}` | Admin | Update car specifications and catalog status |
+| DELETE | `/api/admin/cars/{id}` | Admin | Deactivate a car without removing its record |
+
+Comparison IDs are validated against active database records. Car resources include brand/model/variant, model year, assembly/import status, exact or ranged price, price basis, source name/URL and source/check dates, fuel type, exact or ranged engine/efficiency values, transmission, seating, body type, optional additional specifications, and an `is_demo` marker. Ex-factory prices are distinct from used-market asking prices; the latter are not confirmed transactions. Price and source update dates later than the current date must not be added as verified market data. If a source does not publish an update date, record the check date and display that limitation. Do not copy external vehicle images without confirming reuse rights. Admin endpoints are protected by Sanctum and the `admin` role middleware.
+
+The current seed includes a Suzuki Alto VXR Upgraded ex-factory listing sourced from PakWheels (source update date 2025-10-23) and five Toyota Prius variant asking-price entries sourced from PakWheels (source update date not published; checked 2026-01-02). Prius entries intentionally have no model year, seating capacity, or body type because the cited page does not consistently specify those values. The previous fictional Drive Assist development cars remain marked as demo records and are not market data. The seed contains no licensed vehicle images.
+
 Add a cart item with `POST /api/cart/items`:
 
 ```json
@@ -252,13 +284,13 @@ All `/api/admin/*` routes require a Sanctum token with the server-side `admin` r
 
 ## Services, providers, bookings, and availability
 
-Public directory endpoints return active services and only approved, active providers. Sample catalogue/profile records have `is_demo: true`; provider ratings and reviews are not fabricated.
+Public directory endpoints return active services and only approved, active providers. Sample catalogue/profile records have `is_demo: true`; provider ratings and reviews are not fabricated. Provider resources include the service categories inferred from active provider-service assignments so multi-category providers can be discovered under every category they serve.
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/service-categories` | Public | Active service categories |
 | GET | `/api/services`, `/api/services/{service}` | Public | Active service directory and details |
-| GET | `/api/providers`, `/api/providers/{provider}` | Public | Approved, active provider directory/details |
+| GET | `/api/providers?category={service_category_id}`, `/api/providers/{provider}` | Public | Approved, active provider directory/details; category filtering uses linked active services |
 | GET | `/api/providers/{provider}/services` | Public | Services and that provider's price/duration |
 | GET | `/api/providers/{provider}/availability?service_id=...&date=YYYY-MM-DD` | Public | Currently available start times; response includes timezone and provider price |
 | GET/POST | `/api/bookings` | Customer | List the signed-in customer's bookings or submit a booking request |
@@ -268,6 +300,8 @@ Public directory endpoints return active services and only approved, active prov
 | PATCH | `/api/provider/bookings/{reference}/status` | Approved provider | Move accepted → in progress → completed |
 | PATCH | `/api/provider/profile` | Provider | Update own business profile |
 | GET/PUT | `/api/provider/services` | Provider | View service catalogue; approved providers update own prices/services |
+
+Seeded sample providers provide approved demo coverage for each active service, including EV charging, towing, tyre repair, inspection, cleaning, detailing, mechanical repair, and battery services. They are explicitly labelled as demo profiles and are not real or verified businesses. Re-running `ServiceCatalogSeeder` does not reset a provider's approval or activation decision.
 | GET/PUT | `/api/provider/availability`, `/api/provider/availability/weekly` | Provider | View and replace own weekly slots |
 | POST/DELETE | `/api/provider/availability/blocks`, `/api/provider/availability/blocks/{id}` | Approved provider | Add/remove own future unavailability |
 

@@ -16,6 +16,9 @@ export default function ProvidersPage() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [location, setLocation] = useState('')
+  const [minRating, setMinRating] = useState('')
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
   useEffect(() => {
     let active = true
     Promise.all([listProviders({ per_page: 50 }), listServices({ per_page: 50 })])
@@ -32,17 +35,24 @@ export default function ProvidersPage() {
       })
     return () => { active = false }
   }, [])
-  const categories = useMemo(() => [...new Set(providers.map((provider) => provider.category))].sort(), [providers])
+  const categories = useMemo(() => {
+    const categoryMap = new Map()
+    providers.forEach((provider) => provider.serviceCategories.forEach((item) => categoryMap.set(item.id, item.name)))
+    return [...categoryMap].map(([id, name]) => ({ id, name })).sort((first, second) => first.name.localeCompare(second.name))
+  }, [providers])
   const locations = useMemo(() => [...new Set(providers.map((provider) => provider.location).filter(Boolean))].sort(), [providers])
   const filteredProviders = useMemo(
-    () => filterProviders(providers, { search, category, location }, services),
-    [category, location, search, providers, services],
+    () => filterProviders(providers, { search, category, location, minRating, minPrice, maxPrice }, services),
+    [category, location, search, minRating, minPrice, maxPrice, providers, services],
   )
 
   function clearFilters() {
     setSearch('')
     setCategory('')
     setLocation('')
+    setMinRating('')
+    setMinPrice('')
+    setMaxPrice('')
   }
 
   if (loading) return <PageLoader />
@@ -65,7 +75,7 @@ export default function ProvidersPage() {
         <label className="store-filter-field"><span>Category</span>
           <select value={category} onChange={(event) => setCategory(event.target.value)}>
             <option value="">All categories</option>
-            {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+            {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
         <label className="store-filter-field"><span>Location</span>
@@ -73,6 +83,20 @@ export default function ProvidersPage() {
             <option value="">All locations</option>
             {locations.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
+        </label>
+        <label className="store-filter-field"><span>Minimum rating</span>
+          <select value={minRating} onChange={(event) => setMinRating(event.target.value)}>
+            <option value="">Any rating</option>
+            <option value="3">3+ stars</option>
+            <option value="4">4+ stars</option>
+            <option value="4.5">4.5+ stars</option>
+          </select>
+        </label>
+        <label className="store-filter-field"><span>Starting price from (PKR)</span>
+          <input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} />
+        </label>
+        <label className="store-filter-field"><span>Starting price to (PKR)</span>
+          <input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} />
         </label>
         <button className="store-text-button provider-clear-button" type="button" onClick={clearFilters}>Clear filters</button>
       </div>

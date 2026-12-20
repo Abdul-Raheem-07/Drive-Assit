@@ -11,13 +11,14 @@ The Laravel 12 API now backs authentication, products/categories, cart/checkout/
 | Parts | Product API resources: string `id`/slug, `category_id`, name, brand, numeric price, stock, image URL, specifications, `featured`, `is_active`, `is_demo` | Laravel database; product/category demo seeds are marked `is_demo` |
 | Categories | Product category API resource: `id`, slug, name, description, active state | Laravel database |
 | Services | Demo seed rows in `service_categories` and `services`; API returns category, description, image, base/provider price, duration, locations, provider IDs, features, and `is_demo` | Laravel database |
-| Providers | Demo seed rows in `provider_profiles` and `provider_services`; API returns only approved/active public profiles, service prices, and `is_demo`. Ratings/reviews are not fabricated. | Laravel database |
+| Providers | Approved/active public profiles include linked service categories, service prices, availability, ratings/review counts, approval state, and `is_demo`. Seeded profiles are explicitly sample content, not real businesses. | Laravel database |
+| Car comparison | Car resources include brand/model/variant, nullable year and specs, exact/ranged values, price basis, source attribution and dates, assembly status, and `is_demo` | Laravel `cars` table; compare selection is transient frontend state |
 | Cart | Backend cart resource: product snapshots, quantities, line totals, subtotal, delivery fee and currency | Authenticated account cart in Laravel; guest cart remains in browser storage and is validated/merged on sign-in |
 | Orders | Order resource: reference, date/status, payment method/status, customer/delivery snapshots, totals, currency and item snapshots | Laravel database; status and totals are server-authoritative |
 | Customer bookings | Laravel booking resource: reference, service/provider/customer snapshots, vehicle/schedule/address, price/currency, status, timezone, and timestamps | Laravel database; customer ownership and provider scoping are enforced server-side |
 | Reviews | Review API resource: customer, product or booking/provider/service association, rating, title/body and moderation status | Laravel database; public endpoints expose approved reviews only |
 | Notifications | Per-user notification resource with type/title/message/metadata/url/read state/timestamp | Laravel database; list, count and mutations are authenticated and owner-scoped |
-| Admin | Paginated user/provider/product/category/service/order/booking/review APIs plus dashboard/settings | Laravel database; server-side admin role required |
+| Admin | Paginated user/provider/product/car/category/service/order/booking/review APIs plus dashboard/settings | Laravel database; server-side admin role required |
 
 `AdminDataContext` now loads and mutates API data. `CartContext` manages the authenticated server cart and a guest-cart merge; customer booking pages use backend APIs. `BookingContext` is not used as the authority for customer bookings. Never use frontend state as a substitute for server-side authorization or transactional rules.
 
@@ -30,10 +31,11 @@ Implemented relational entities include the following. They use foreign keys, un
 3. **service_categories / services / provider_services** — service catalogue, base price and provider-specific prices/duration.
 4. **provider_availability_slots / provider_unavailable_periods / bookings** — provider schedule, time zone, booking snapshots/status and cancellation data.
 5. **product_categories / products** — product catalog with string identifiers, category relationship, price, stock, image URL, specifications, active/demo flags.
-6. **carts / cart_items** — one authenticated account cart with product relationship and quantity.
-7. **orders / order_items** — idempotent order creation, delivery/payment/fulfillment state, totals, and item snapshots.
-8. **reviews** — customer, product or completed booking association, provider/service association, rating/content/moderation state.
-9. **notifications** — Laravel database notifications, owned by a user, with read state and app navigation metadata.
+6. **cars** — public comparison catalog with brand/model/variant, optional year and specs, exact/ranged prices, ex-factory versus used-market asking basis, source attribution/check dates, assembly/import status, active state, and demo marker.
+7. **carts / cart_items** — one authenticated account cart with product relationship and quantity.
+8. **orders / order_items** — idempotent order creation, delivery/payment/fulfillment state, totals, and item snapshots.
+9. **reviews** — customer, product or completed booking association, provider/service association, rating/content/moderation state.
+10. **notifications** — Laravel database notifications, owned by a user, with read state and app navigation metadata.
 
 Not implemented: payment provider records, media upload/storage, booking status audit history, or privileged-action audit logs. Add these only with explicit product and operational requirements.
 
@@ -47,13 +49,14 @@ Current API endpoints use `/api`, JSON `data` resources, field-keyed Laravel val
 |---|---|---|
 | Authentication | `POST /register`, `/login`, `/logout`; `GET /user`; `PUT/PATCH /user/profile` | Sanctum bearer tokens, server-side roles, hashed passwords; no password reset delivery |
 | Product catalog | `GET /products`, `/products/{id}`, `/product-categories` | Active records public; admin catalog supports server-side create/update/deactivate |
+| Car comparison | `GET /cars?search=...&brand=...&model=...&fuel_type=...&price_min=...&price_max=...`, `/cars/{id}`, `/cars/compare?ids[]=...` | Public database catalog; compare validates 2–4 distinct active IDs and returns stored specs with price provenance |
 | Cart | `GET/DELETE /cart`; `POST /cart/items`; `PATCH/DELETE /cart/items/{product}`; `POST /cart/merge` | Customer-owned; validate product/stock; server computes totals |
 | Checkout/orders | `POST /orders`; `GET /orders`, `/orders/{reference}`; `PATCH /orders/{reference}/cancel` | Requires customer delivery fields, `payment_method` (`cod` or `demo`), and idempotency key; server locks cart/products and calculates totals |
 | Services/providers | `GET /service-categories`, `/services`, `/providers` and detail/availability endpoints; `/provider/*` portal endpoints | Public records are active/approved only; provider actions are scoped to signed-in provider; booking transitions are validated |
 | Bookings | `POST/GET /bookings`; `GET /bookings/{reference}`; `PATCH /bookings/{reference}/cancel`; admin `GET/PATCH /admin/bookings` | Customer ownership; timezone/availability and provider assignment validation; admin write supports cancellation only |
 | Reviews | Public `GET /products/{id}/reviews`, `/providers/{id}/reviews`, `/services/{id}/reviews`; customer `POST /reviews`; admin `/admin/reviews` | Eligible purchase/completed booking required; one review per eligible record; new submissions pending moderation |
 | Notifications | `GET /notifications`, `/notifications/unread-count`; `PATCH /notifications/{id}/read`, `/notifications/read-all`; `DELETE /notifications/{id}` | Authenticated user can access only their own notifications |
-| Admin | `/admin/dashboard`, `/admin/settings`, and paginated user/provider/product/category/service/order/booking/review resources | Every route protected by server-side `role:admin`; users cannot change roles; status changes validated |
+| Admin | `/admin/dashboard`, `/admin/settings`, and paginated user/provider/product/car/category/service/order/booking/review resources | Every route protected by server-side `role:admin`; users cannot change roles; status changes validated |
 
 Admin list endpoints accept bounded `per_page` and page parameters, with applicable search/status/category filters. API totals, stock, and state are authoritative.
 
@@ -84,7 +87,7 @@ Admin list endpoints accept bounded `per_page` and page parameters, with applica
 
 ## Frontend integration architecture
 
-Feature modules use `src/api/client.js` for authenticated JSON requests and feature-owned API modules. Current product/cart/orders, service/provider/bookings, reviews, notifications, authentication, and admin pages are API-backed. Keep seeded demo catalog records clearly identified. For future extensions:
+Feature modules use `src/api/client.js` for authenticated JSON requests and feature-owned API modules. Current product/cart/orders, car comparison, service/provider/bookings, reviews, notifications, authentication, and admin pages are API-backed. Car records distinguish sourced Pakistan market entries from fictional development examples; unknown values are left unavailable and every non-demo price requires source provenance and a check date. Service-provider discovery uses linked active services, allowing a provider to appear in more than one category. Demo providers are clearly labelled and do not claim to be real or verified businesses. For future extensions:
 
 1. Keep feature API calls in feature-owned modules; avoid component-level `fetch`.
 2. Maintain explicit response/resource mapping and field validation against Laravel requests.

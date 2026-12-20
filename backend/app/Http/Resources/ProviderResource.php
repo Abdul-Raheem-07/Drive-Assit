@@ -14,6 +14,7 @@ class ProviderResource extends JsonResource
         'tyres' => 'Tyres & Wheels',
         'inspection' => 'Inspection & Diagnostics',
         'detailing' => 'Cleaning & Detailing',
+        'battery-electrical' => 'Battery & Electrical',
         'other' => 'Other Automotive Services',
     ];
 
@@ -41,9 +42,17 @@ class ProviderResource extends JsonResource
                 ? $services->min(fn ($service) => (float) $service->pivot->price)
                 : null,
             'service_ids' => $services->pluck('id')->values(),
+            'service_categories' => $services
+                ->pluck('category')
+                ->filter()
+                ->unique('id')
+                ->map(fn ($category) => ['id' => $category->id, 'name' => $category->name])
+                ->values(),
             'services' => $services->map(fn ($service) => [
                 'id' => $service->id,
                 'name' => $service->name,
+                'category_id' => $service->service_category_id,
+                'category' => $service->category?->name,
                 'price' => (float) $service->pivot->price,
                 'duration_minutes' => (int) $service->pivot->duration_minutes,
                 'duration' => $service->duration_label,

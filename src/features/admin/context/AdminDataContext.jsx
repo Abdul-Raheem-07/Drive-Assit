@@ -10,6 +10,7 @@ const emptyData = {
   users: [],
   providers: [],
   products: [],
+  cars: [],
   categories: [],
   services: [],
   serviceCategories: [],
@@ -33,6 +34,19 @@ function mapProduct(product) {
     createdAt: product.created_at,
     active: Boolean(product.is_active),
     status: product.is_active ? 'Active' : 'Inactive',
+  }
+}
+
+function mapCar(car) {
+  return {
+    ...car,
+    price: car.price == null ? null : Number(car.price),
+    price_min: car.price_min == null ? null : Number(car.price_min),
+    price_max: car.price_max == null ? null : Number(car.price_max),
+    is_active: Boolean(car.is_active),
+    is_demo: Boolean(car.is_demo),
+    status: car.is_active ? 'Active' : 'Inactive',
+    demoStatus: car.is_demo ? 'Yes' : 'No',
   }
 }
 
@@ -64,6 +78,7 @@ function mapProvider(provider) {
     reviewCount: provider.reviews_count ?? 0,
     startingPrice: Number(provider.starting_price || 0),
     serviceIds: provider.service_ids || [],
+    serviceCategories: (provider.service_categories || []).map((category) => category.name),
   }
 }
 
@@ -143,6 +158,7 @@ function mapSnapshot(snapshot) {
     users: snapshot.users.map(mapUser),
     providers: snapshot.providers.map(mapProvider),
     products: snapshot.products.map(mapProduct),
+    cars: snapshot.cars.map(mapCar),
     categories: snapshot.categories.map(mapCategory),
     services: snapshot.services.map(mapService),
     serviceCategories: snapshot.serviceCategories,
@@ -182,6 +198,48 @@ function productPayload(product, categories) {
   }
 }
 
+function nullableNumber(value) {
+  return value === '' || value === null || value === undefined ? null : Number(value)
+}
+
+function carPayload(car) {
+  return {
+    brand: car.brand,
+    model: car.model,
+    variant: car.variant || null,
+    manufacturing_year: nullableNumber(car.manufacturing_year),
+    assembly_status: car.assembly_status || 'unknown',
+    price: nullableNumber(car.price),
+    price_min: nullableNumber(car.price_min),
+    price_max: nullableNumber(car.price_max),
+    price_basis: car.price_basis || null,
+    price_source_name: car.price_source_name || null,
+    price_source_url: car.price_source_url || null,
+    price_source_updated_at: car.price_source_updated_at || null,
+    price_checked_at: car.price_checked_at || null,
+    spec_source_name: car.spec_source_name || null,
+    spec_source_url: car.spec_source_url || null,
+    spec_source_updated_at: car.spec_source_updated_at || null,
+    spec_checked_at: car.spec_checked_at || null,
+    fuel_type: car.fuel_type,
+    engine_capacity_cc: nullableNumber(car.engine_capacity_cc),
+    engine_capacity_min_cc: nullableNumber(car.engine_capacity_min_cc),
+    engine_capacity_max_cc: nullableNumber(car.engine_capacity_max_cc),
+    transmission: car.transmission || null,
+    fuel_efficiency: nullableNumber(car.fuel_efficiency),
+    fuel_efficiency_min: nullableNumber(car.fuel_efficiency_min),
+    fuel_efficiency_max: nullableNumber(car.fuel_efficiency_max),
+    fuel_efficiency_unit: car.fuel_efficiency_unit || null,
+    seating_capacity: nullableNumber(car.seating_capacity),
+    body_type: car.body_type || null,
+    description: car.description || null,
+    image_url: car.image_url || null,
+    additional_specifications: car.additional_specifications || {},
+    is_active: car.status ? car.status === 'Active' : car.is_active !== false,
+    is_demo: car.demoStatus ? car.demoStatus === 'Yes' : Boolean(car.is_demo),
+  }
+}
+
 function categoryPayload(category) {
   return {
     name: category.name,
@@ -213,10 +271,13 @@ async function syncCollection(name, previous, next, categories) {
   const previousById = new Map(previous.map((record) => [String(record.id), record]))
   const nextById = new Map(next.map((record) => [String(record.id), record]))
 
-  if (name === 'products' || name === 'categories' || name === 'services') {
-    const path = name === 'products' ? '/admin/products' : name === 'categories' ? '/admin/categories' : '/admin/services'
+  if (name === 'products' || name === 'categories' || name === 'services' || name === 'cars') {
+    const path = name === 'products' ? '/admin/products'
+      : name === 'categories' ? '/admin/categories'
+        : name === 'services' ? '/admin/services' : '/admin/cars'
     const payload = (record) => name === 'products' ? productPayload(record, categories)
-      : name === 'categories' ? categoryPayload(record) : servicePayload(record)
+      : name === 'categories' ? categoryPayload(record)
+        : name === 'services' ? servicePayload(record) : carPayload(record)
     for (const [id, record] of nextById) {
       const old = previousById.get(id)
       if (!old) {
