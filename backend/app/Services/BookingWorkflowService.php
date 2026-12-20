@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\User;
+use App\Notifications\DriveAssistNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -73,6 +74,13 @@ class BookingWorkflowService
                 'timezone' => $this->availability->timezone(),
                 'status' => Booking::STATUS_PENDING,
             ]);
+            $provider->user?->notify(new DriveAssistNotification(
+                'booking.requested',
+                'New booking request',
+                "A customer requested {$service->name}.",
+                ['booking_reference' => $booking->reference],
+                '/provider/dashboard',
+            ));
 
             return $booking->load(['service', 'providerProfile']);
         });
@@ -97,6 +105,13 @@ class BookingWorkflowService
                 'status' => Booking::STATUS_CANCELLED,
                 'cancellation_reason' => $reason,
             ]);
+            $booking->providerProfile?->user?->notify(new DriveAssistNotification(
+                'booking.cancelled',
+                'Booking cancelled',
+                "Booking {$booking->reference} was cancelled by the customer.",
+                ['booking_reference' => $booking->reference],
+                '/provider/dashboard',
+            ));
 
             return $booking->load(['service', 'providerProfile']);
         });
@@ -105,6 +120,7 @@ class BookingWorkflowService
     public function decide(ProviderProfile $provider, string $reference, string $decision): Booking
     {
         return DB::transaction(function () use ($provider, $reference, $decision): Booking {
+            $provider = ProviderProfile::query()->whereKey($provider->id)->lockForUpdate()->firstOrFail();
             $this->ensureApproved($provider);
 
             $booking = $provider->bookings()
@@ -133,6 +149,13 @@ class BookingWorkflowService
             $booking->update([
                 'status' => $decision === 'accept' ? Booking::STATUS_ACCEPTED : Booking::STATUS_REJECTED,
             ]);
+            $booking->customer?->notify(new DriveAssistNotification(
+                'booking.decision',
+                'Booking request updated',
+                "Your booking {$booking->reference} was {$booking->status}.",
+                ['booking_reference' => $booking->reference, 'status' => $booking->status],
+                '/my-bookings/'.$booking->reference,
+            ));
 
             return $booking->load(['service', 'providerProfile']);
         });
@@ -141,6 +164,7 @@ class BookingWorkflowService
     public function updateProviderStatus(ProviderProfile $provider, string $reference, string $status): Booking
     {
         return DB::transaction(function () use ($provider, $reference, $status): Booking {
+            $provider = ProviderProfile::query()->whereKey($provider->id)->lockForUpdate()->firstOrFail();
             $this->ensureApproved($provider);
 
             $booking = $provider->bookings()
@@ -160,8 +184,50 @@ class BookingWorkflowService
             }
 
             $booking->update(['status' => $status]);
+            $booking->customer?->notify(new DriveAssistNotification(
+                'booking.status',
+                'Booking status updated',
+                "Your booking {$booking->reference} is now {$status}.",
+                ['booking_reference' => $booking->reference, 'status' => $status],
+                '/my-bookings/'.$booking->reference,
+            ));
 
             return $booking->load(['service', 'providerProfile']);
+        });
+    }
+
+    public function cancelByAdmin(Booking $booking, ?string $reason): Booking
+    {
+        return DB::transaction(function () use ($booking, $reason): Booking {
+            ProviderProfile::query()->whereKey($booking->provider_profile_id)->lockForUpdate()->firstOrFail();
+            $lockedBooking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($lockedBooking->status, [Booking::STATUS_PENDING, Booking::STATUS_ACCEPTED], true)) {
+                throw ValidationException::withMessages([
+                    'status' => ['Only pending or accepted bookings can be cancelled by an administrator.'],
+                ]);
+            }
+
+            $lockedBooking->update([
+                'status' => Booking::STATUS_CANCELLED,
+                'cancellation_reason' => $reason,
+            ]);
+            $lockedBooking->customer?->notify(new DriveAssistNotification(
+                'booking.cancelled',
+                'Booking cancelled',
+                "Booking {$lockedBooking->reference} was cancelled by an administrator.",
+                ['booking_reference' => $lockedBooking->reference],
+                '/my-bookings/'.$lockedBooking->reference,
+            ));
+            $lockedBooking->providerProfile?->user?->notify(new DriveAssistNotification(
+                'booking.cancelled',
+                'Booking cancelled',
+                "Booking {$lockedBooking->reference} was cancelled by an administrator.",
+                ['booking_reference' => $lockedBooking->reference],
+                '/provider/dashboard',
+            ));
+
+            return $lockedBooking->load(['service', 'providerProfile']);
         });
     }
 

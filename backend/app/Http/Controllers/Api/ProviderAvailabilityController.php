@@ -48,7 +48,6 @@ class ProviderAvailabilityController extends Controller
 
     public function updateWeekly(UpdateProviderAvailabilityRequest $request): JsonResponse
     {
-        $provider = $this->approvedProviderFor($request);
         $slots = $request->validated('weekly_slots');
         $uniqueSlots = collect($slots)
             ->map(fn (array $slot) => $slot['weekday'].'|'.$slot['start_time'])
@@ -60,7 +59,8 @@ class ProviderAvailabilityController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($provider, $slots): void {
+        DB::transaction(function () use ($request, $slots): void {
+            $provider = $this->approvedProviderFor($request, true);
             $provider->availabilitySlots()->delete();
             $provider->availabilitySlots()->createMany(array_map(fn (array $slot) => [
                 'weekday' => $slot['weekday'],
@@ -74,7 +74,6 @@ class ProviderAvailabilityController extends Controller
 
     public function storeBlock(StoreProviderUnavailabilityRequest $request): JsonResponse
     {
-        $provider = $this->approvedProviderFor($request);
         $attributes = $request->validated();
         $timezone = config('app.timezone', 'Asia/Karachi');
         $date = $attributes['date'];
@@ -102,41 +101,44 @@ class ProviderAvailabilityController extends Controller
             ]);
         }
 
-        $startsAtUtc = $startsAt->utc();
-        $endsAtUtc = $endsAt->utc();
-        $hasBooking = $provider->bookings()
-            ->whereIn('status', [
-                Booking::STATUS_PENDING,
-                Booking::STATUS_ACCEPTED,
-                Booking::STATUS_IN_PROGRESS,
-            ])
-            ->where('starts_at', '<', $endsAtUtc->toDateTimeString())
-            ->where('ends_at', '>', $startsAtUtc->toDateTimeString())
-            ->exists();
+        $block = DB::transaction(function () use ($request, $startsAt, $endsAt, $attributes): ProviderUnavailability {
+            $provider = $this->approvedProviderFor($request, true);
+            $startsAtUtc = $startsAt->utc();
+            $endsAtUtc = $endsAt->utc();
+            $hasBooking = $provider->bookings()
+                ->whereIn('status', [
+                    Booking::STATUS_PENDING,
+                    Booking::STATUS_ACCEPTED,
+                    Booking::STATUS_IN_PROGRESS,
+                ])
+                ->where('starts_at', '<', $endsAtUtc->toDateTimeString())
+                ->where('ends_at', '>', $startsAtUtc->toDateTimeString())
+                ->exists();
 
-        if ($hasBooking) {
-            throw ValidationException::withMessages([
-                'date' => ['This period overlaps an existing booking and cannot be blocked.'],
+            if ($hasBooking) {
+                throw ValidationException::withMessages([
+                    'date' => ['This period overlaps an existing booking and cannot be blocked.'],
+                ]);
+            }
+
+            $hasBlock = $provider->unavailabilities()
+                ->where('starts_at', '<', $endsAtUtc->toDateTimeString())
+                ->where('ends_at', '>', $startsAtUtc->toDateTimeString())
+                ->exists();
+
+            if ($hasBlock) {
+                throw ValidationException::withMessages([
+                    'date' => ['This period is already marked unavailable.'],
+                ]);
+            }
+
+            return $provider->unavailabilities()->create([
+                'created_by' => $request->user()->id,
+                'starts_at' => $startsAtUtc,
+                'ends_at' => $endsAtUtc,
+                'reason' => $attributes['reason'] ?? null,
             ]);
-        }
-
-        $hasBlock = $provider->unavailabilities()
-            ->where('starts_at', '<', $endsAtUtc->toDateTimeString())
-            ->where('ends_at', '>', $startsAtUtc->toDateTimeString())
-            ->exists();
-
-        if ($hasBlock) {
-            throw ValidationException::withMessages([
-                'date' => ['This period is already marked unavailable.'],
-            ]);
-        }
-
-        $block = $provider->unavailabilities()->create([
-            'created_by' => $request->user()->id,
-            'starts_at' => $startsAtUtc,
-            'ends_at' => $endsAtUtc,
-            'reason' => $attributes['reason'] ?? null,
-        ]);
+        });
 
         return response()->json([
             'data' => [
@@ -151,12 +153,15 @@ class ProviderAvailabilityController extends Controller
 
     public function deleteBlock(Request $request, int $block): JsonResponse
     {
-        $provider = $this->approvedProviderFor($request);
-        $record = $provider->unavailabilities()
-            ->whereKey($block)
-            ->where('starts_at', '>', now('UTC')->toDateTimeString())
-            ->firstOrFail();
-        $record->delete();
+        DB::transaction(function () use ($request, $block): void {
+            $provider = $this->approvedProviderFor($request, true);
+            $record = $provider->unavailabilities()
+                ->whereKey($block)
+                ->where('starts_at', '>', now('UTC')->toDateTimeString())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $record->delete();
+        });
 
         return response()->json(['data' => null, 'message' => 'Availability block removed.']);
     }
@@ -166,9 +171,13 @@ class ProviderAvailabilityController extends Controller
         return $request->user()->providerProfile()->firstOrFail();
     }
 
-    private function approvedProviderFor(Request $request): ProviderProfile
+    private function approvedProviderFor(Request $request, bool $lock = false): ProviderProfile
     {
-        $provider = $this->providerFor($request);
+        $query = $request->user()->providerProfile();
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+        $provider = $query->firstOrFail();
         abort_unless(
             $provider->approval_status === 'approved' && $provider->is_active,
             403,

@@ -8,6 +8,7 @@ import { cancelCustomerBooking, getCustomerBooking } from '../api/bookings'
 import EmptyState from '../../parts/components/EmptyState'
 import BookingStatusBadge from '../components/BookingStatusBadge'
 import { formatPrice } from '../../parts/components/formatPrice'
+import ReviewSubmission from '../../reviews/components/ReviewSubmission'
 
 export default function BookingDetailsPage() {
   const { bookingId } = useParams()
@@ -99,6 +100,11 @@ export default function BookingDetailsPage() {
               <div><dt>Service location</dt><dd>{booking.address || 'Not provided'}</dd></div>
               <div><dt>Provider area</dt><dd>{provider.location || 'Not listed'}</dd></div>
             </dl>
+          </section>
+          <section className="booking-detail-card">
+            <h2>Review this service</h2>
+            <p>Reviews can be submitted after the provider marks the booking completed. They are moderated before publication.</p>
+            <ReviewSubmission bookingReference={booking.id} disabled={booking.status !== 'completed'} />
           </section>
 
           <section className="booking-detail-card">

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Notifications\DriveAssistNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -30,6 +31,14 @@ class AuthService
                     'address' => $attributes['address'],
                     'approval_status' => 'pending',
                 ]);
+                User::query()->where('role', User::ROLE_ADMIN)->where('is_active', true)->get()
+                    ->each(fn (User $admin) => $admin->notify(new DriveAssistNotification(
+                        'provider.registration',
+                        'Provider awaiting review',
+                        "{$user->name} registered a provider account.",
+                        ['provider_user_id' => $user->id],
+                        '/admin/providers',
+                    )));
             }
 
             return $this->issueToken($user);
@@ -40,7 +49,7 @@ class AuthService
     {
         $user = User::query()->where('email', Str::lower($email))->first();
 
-        if (! $user || ! Hash::check($password, $user->password)) {
+        if (! $user || ! $user->is_active || ! Hash::check($password, $user->password)) {
             return null;
         }
 

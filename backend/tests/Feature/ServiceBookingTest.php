@@ -40,6 +40,32 @@ class ServiceBookingTest extends TestCase
             ->assertJsonPath('data.0.id', 'repair');
     }
 
+    public function test_admin_can_approve_provider_and_cancel_booking_and_service_admin_data_is_complete(): void
+    {
+        $fixture = $this->createProviderFixture('approved', 'approved-garage');
+        $pending = $this->createProviderFixture('pending', 'pending-garage');
+        $customer = User::factory()->create();
+        Sanctum::actingAs($customer);
+        $reference = $this->postJson('/api/bookings', $this->bookingPayload($fixture))
+            ->assertCreated()
+            ->json('data.reference');
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/admin/services')
+            ->assertOk()
+            ->assertJsonPath('data.0.base_price', 5000)
+            ->assertJsonPath('data.0.is_active', true);
+
+        $this->patchJson('/api/admin/providers/'.$pending['provider']->slug.'/approval', ['status' => 'approved'])
+            ->assertOk()
+            ->assertJsonPath('data.approval_status', 'approved');
+        $this->patchJson('/api/admin/bookings/'.$reference, [
+            'status' => Booking::STATUS_CANCELLED,
+            'cancellation_reason' => 'Cancelled by administrator.',
+        ])->assertOk()->assertJsonPath('data.status', Booking::STATUS_CANCELLED);
+    }
+
     public function test_public_provider_directory_only_exposes_approved_active_profiles(): void
     {
         $fixture = $this->createProviderFixture();
@@ -229,6 +255,23 @@ class ServiceBookingTest extends TestCase
         $this->putJson('/api/provider/availability/weekly', ['weekly_slots' => []])
             ->assertOk()
             ->assertJsonCount(0, 'data.weekly_slots');
+    }
+
+    public function test_provider_cannot_block_a_period_reserved_by_a_booking(): void
+    {
+        $fixture = $this->createProviderFixture();
+        $customer = User::factory()->create();
+        Sanctum::actingAs($customer);
+        $this->postJson('/api/bookings', $this->bookingPayload($fixture))->assertCreated();
+
+        Sanctum::actingAs($fixture['user']);
+        $this->postJson('/api/provider/availability/blocks', [
+            'date' => $fixture['date'],
+            'all_day' => false,
+            'start_time' => '09:30',
+            'end_time' => '10:30',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('date');
     }
 
     public function test_provider_can_manage_own_profile_and_service_pricing(): void

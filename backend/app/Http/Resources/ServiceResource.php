@@ -20,6 +20,7 @@ class ServiceResource extends JsonResource
             'category' => $this->category?->name,
             'description' => $this->description,
             'image_url' => $this->image_url,
+            'base_price' => (float) $this->base_price,
             'starting_price' => $providers->isNotEmpty()
                 ? $providers->min(fn ($provider) => (float) $provider->pivot->price)
                 : (float) $this->base_price,
@@ -28,7 +29,12 @@ class ServiceResource extends JsonResource
             'features' => $this->features ?? [],
             'locations' => $providers->pluck('city')->filter()->unique()->values(),
             'provider_ids' => $providers->pluck('slug')->values(),
+            'is_active' => (bool) $this->is_active,
             'is_demo' => $this->is_demo,
+            'average_rating' => isset($this->approved_reviews_avg_rating)
+                ? round((float) $this->approved_reviews_avg_rating, 1)
+                : null,
+            'reviews_count' => isset($this->approved_reviews_count) ? (int) $this->approved_reviews_count : 0,
         ];
     }
 }

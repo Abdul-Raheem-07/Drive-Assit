@@ -1,6 +1,6 @@
 # Drive Assist Backend Setup
 
-The Laravel API lives in `backend/` and is a separate project from the React/Vite frontend. Authentication, the seeded services/provider directory, customer bookings, provider availability, and provider self-service endpoints are implemented. Product/cart/order/payment, review, provider approval, email, and SMS APIs remain out of scope.
+The Laravel API lives in `backend/` and is a separate project from the React/Vite frontend. It provides Sanctum authentication, services/providers/bookings, product catalog, server-side cart and COD/demo checkout, orders, reviews, notifications, and role-protected admin endpoints. Payment processing, email/SMS delivery, and deployment are not implemented.
 
 ## Prerequisites
 
@@ -51,12 +51,13 @@ php artisan migrate
 php artisan migrate:status
 ```
 
-The migrations create authentication tables, provider profiles, the service catalogue, provider-service pricing, weekly availability, unavailable periods, and bookings. Product, cart, order, payment, and review tables are not included.
+The migrations create authentication and provider tables, the service catalogue and availability, bookings, product categories/products, carts/cart items, orders/order items, reviews, notifications, and administrator preferences. The commerce migrations are additive; never use `migrate:fresh`, `db:wipe`, or reset commands on the development database.
 
-Seed clearly-labelled sample service and provider records after migrations:
+Seed clearly-labelled sample service, provider, product, and category records after migrations:
 
 ```powershell
 php artisan db:seed --class=ServiceCatalogSeeder
+php artisan db:seed --class=ProductCatalogSeeder
 ```
 
 The seeder creates demo catalogue records and provider accounts with random, non-login passwords. It does not seed customer bookings or create usable provider credentials. Register a provider through the API to use the provider portal.
@@ -199,6 +200,56 @@ Returns `200 OK` with `{ "data": { ...updated user... }, "message": "Profile upd
 
 `GET /api/admin/access-check` is a minimal, protected authorization check for testing the admin middleware. It is not an admin dashboard API. The route requires a token belonging to a user whose server-side role is `admin`; a customer/provider receives `403 Forbidden`.
 
+## Products, cart, checkout, and orders
+
+Product catalogue and active product categories are public. Cart, checkout, and order history require a customer bearer token. Prices, totals, stock checks, order snapshots, inventory updates, and idempotency are handled on the server. Guest cart merge validates each product and quantity before merging.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/products`, `/api/products/{id}` | Public | Browse and read active products |
+| GET | `/api/product-categories` | Public | List active product categories |
+| GET/POST/DELETE | `/api/cart`, `/api/cart/items`, `/api/cart/items/{product}` | Customer | Read, modify, or clear the account cart |
+| POST | `/api/cart/merge` | Customer | Merge a validated guest cart |
+| POST | `/api/orders` | Customer | Create an order from the server cart |
+| GET | `/api/orders`, `/api/orders/{reference}` | Customer | Read only the signed-in customer's orders |
+| PATCH | `/api/orders/{reference}/cancel` | Customer | Cancel an eligible order and restore stock |
+
+Add a cart item with `POST /api/cart/items`:
+
+```json
+{ "product_id": "brake-pad-set", "quantity": 2 }
+```
+
+Checkout with `POST /api/orders` (or send `Idempotency-Key` header instead of `idempotency_key`):
+
+```json
+{
+  "customer_name": "Jordan Lee",
+  "customer_email": "jordan@example.test",
+  "customer_phone": "+92 300 1234567",
+  "delivery_address": "45 Example Road",
+  "delivery_city": "Lahore",
+  "payment_method": "cod",
+  "idempotency_key": "checkout-session-unique-key"
+}
+```
+
+Checkout returns an `OrderResource` under `data`, including `reference`, `status`, `payment_status`, `subtotal`, `delivery_fee`, `total`, currency, delivery snapshot, and item snapshots. The server ignores client-supplied prices. COD is unpaid until collection; `demo` is a non-transactional demonstration option. There is no payment gateway.
+
+## Reviews, notifications, and admin API
+
+Customers may submit a product review after a delivered order, or a provider/service review using a completed booking reference. New reviews are pending moderation. Public review endpoints return approved reviews only.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/products/{id}/reviews`, `/api/providers/{id}/reviews`, `/api/services/{id}/reviews` | Public | Read approved reviews and rating metadata |
+| POST | `/api/reviews` | Customer | Submit eligible review for moderation |
+| GET | `/api/user/reviews` | Customer | List own submitted reviews |
+| GET | `/api/notifications`, `/api/notifications/unread-count` | Authenticated | Read only the current user's notifications |
+| PATCH/DELETE | `/api/notifications/{id}/read`, `/api/notifications/read-all`, `/api/notifications/{id}` | Authenticated | Manage own notifications |
+
+All `/api/admin/*` routes require a Sanctum token with the server-side `admin` role. They include dashboard statistics; paginated user, provider, product, category, service, order, booking, and review lists; and the corresponding supported updates. User updates cannot change roles, provider approvals are persisted separately, order status transitions are validated, and the admin booking endpoint currently supports cancellation only. Product/service deletion deactivates records to preserve order/booking history; categories with products are deactivated instead of removed. These are database-backed development endpoints, not production authorization certification.
+
 ## Services, providers, bookings, and availability
 
 Public directory endpoints return active services and only approved, active providers. Sample catalogue/profile records have `is_demo: true`; provider ratings and reviews are not fabricated.
@@ -255,7 +306,7 @@ The React authentication pages use these endpoints through the shared client in 
 
 The login form's `remember` checkbox selects browser token persistence only; it does not change server token lifetime. Tokens are stored in sessionStorage by default and localStorage when “Remember me” is checked. Neither passwords nor profile data are stored there. Bearer tokens are accessible to JavaScript and therefore remain exposed to XSS; this local academic-project strategy is not an HttpOnly-cookie design. The frontend guard is for user experience only; protected backend routes must enforce authorization. The forgot-password UI has no matching reset endpoint, so password recovery is not integrated.
 
-Service/provider directory pages, customer booking history/details/cancellation, and the provider dashboard call the Laravel API. The `BookingContext` and Admin dashboard booking records remain local demo state, separate from customer bookings. The admin dashboard's records and CRUD actions remain local demo state; they do not call admin APIs. The only current admin API is `/api/admin/access-check`; provider approval remains admin-managed in a later phase.
+The customer parts catalogue, account cart, checkout, and order history call the Laravel API. Admin pages load and mutate database-backed admin resources. Product/provider reviews and notification list/count actions also use the API. Provider/service directory, customer bookings, and provider self-service use the Laravel API. Browser token persistence is unchanged: sessionStorage by default, localStorage only when the user selects “Remember me”. The SPA route guard is not a security boundary.
 
 ## Tests and migration safety
 
@@ -267,9 +318,11 @@ php artisan test
 
 The test suite forces SQLite `:memory:` so test migrations and fixtures cannot modify MySQL data. To verify the configured MySQL connection, first confirm that `DB_DATABASE=drive_assist` points to the dedicated development database, then run `php artisan migrate:status`. Do not use `migrate:fresh`, `db:wipe`, or reset commands against a database containing data.
 
+For the development database, the additive commerce/review/admin-preference migrations were applied to `drive_assist` and `ProductCatalogSeeder` was run. Use `php artisan migrate` after pulling future additive changes; it does not reset tables.
+
 ## Implemented scope and remaining work
 
 - Implemented: Laravel REST API foundation, MySQL configuration, Sanctum bearer tokens, customer/provider registration, login/logout, current-user/profile endpoints, provider profile creation, role middleware, protected authorization probe, CORS allow-list, migrations, service/provider directory, availability, booking workflow, provider portal endpoints, and tests.
-- Implemented: React integration for registration, login, current-user restoration, logout, and basic profile updates.
-- Implemented: React service/provider directory, authenticated customer booking requests/history/cancellation, and provider self-service for profile, services/prices, availability, and booking workflow.
-- Not implemented: email verification/password reset delivery, admin-controlled provider approval, product/cart/order APIs, payments, reviews, admin CRUD APIs, or production hosting.
+- Implemented: React authentication, service/provider directory and portal, customer bookings, product catalogue, account cart/guest cart merge, COD/demo checkout and order history, admin resource management, review moderation/submission, and notifications.
+- Not implemented: email verification/password-reset delivery, payment gateway, product image upload/storage, production hosting, or production-grade operational controls.
+- Admin routes remain a UI convenience only; Laravel role middleware is the security authority.

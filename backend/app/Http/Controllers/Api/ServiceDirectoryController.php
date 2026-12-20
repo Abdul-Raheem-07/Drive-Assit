@@ -34,6 +34,8 @@ class ServiceDirectoryController extends Controller
         $filters = $request->validated();
         $query = Service::query()
             ->active()
+            ->withAvg(['reviews as approved_reviews_avg_rating' => fn (Builder $reviews) => $reviews->where('status', 'approved')], 'rating')
+            ->withCount(['reviews as approved_reviews_count' => fn (Builder $reviews) => $reviews->where('status', 'approved')])
             ->with([
                 'category',
                 'providers' => fn (BelongsToMany $providers) => $this->approvedProviders($providers),
@@ -71,6 +73,8 @@ class ServiceDirectoryController extends Controller
     {
         $record = Service::query()
             ->active()
+            ->withAvg(['reviews as approved_reviews_avg_rating' => fn (Builder $reviews) => $reviews->where('status', 'approved')], 'rating')
+            ->withCount(['reviews as approved_reviews_count' => fn (Builder $reviews) => $reviews->where('status', 'approved')])
             ->with([
                 'category',
                 'providers' => fn (BelongsToMany $providers) => $this->approvedProviders($providers),
@@ -87,6 +91,8 @@ class ServiceDirectoryController extends Controller
         $query = ProviderProfile::query()
             ->where('approval_status', 'approved')
             ->where('is_active', true)
+            ->withAvg(['reviews as approved_reviews_avg_rating' => fn (Builder $reviews) => $reviews->where('status', 'approved')], 'rating')
+            ->withCount(['reviews as approved_reviews_count' => fn (Builder $reviews) => $reviews->where('status', 'approved')])
             ->with([
                 'user',
                 'services' => fn (BelongsToMany $services) => $services->where('services.is_active', true)
@@ -168,6 +174,8 @@ class ServiceDirectoryController extends Controller
             ->where('slug', $slug)
             ->where('approval_status', 'approved')
             ->where('is_active', true)
+            ->withAvg(['reviews as approved_reviews_avg_rating' => fn (Builder $reviews) => $reviews->where('status', 'approved')], 'rating')
+            ->withCount(['reviews as approved_reviews_count' => fn (Builder $reviews) => $reviews->where('status', 'approved')])
             ->with([
                 'user',
                 'services' => fn (BelongsToMany $services) => $services->where('services.is_active', true)

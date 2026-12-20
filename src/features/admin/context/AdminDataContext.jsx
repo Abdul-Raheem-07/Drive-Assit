@@ -1,127 +1,381 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { productCategories } from '../../../data/categories'
-import { products } from '../../../data/products'
-import { providers } from '../../../data/providers'
-import { sampleAdminReviews } from '../../../data/sampleAdminReviews'
-import { sampleOrders } from '../../../data/sampleOrders'
-import { services } from '../../../data/services'
-import { sampleAdminUsers } from '../../../data/sampleAdminUsers'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { apiRequest } from '../../../api/client'
+import { useAuth } from '../../../context/AuthContext'
+import { listProductCategories, listProducts } from '../../parts/api/catalog'
+import { getAdminSnapshot, saveAdminSettings } from '../api/admin'
 
 const AdminDataContext = createContext(null)
-const STORAGE_KEY = 'drive-assist-admin-demo-v1'
 
-function createSeedData() {
+const emptyData = {
+  users: [],
+  providers: [],
+  products: [],
+  categories: [],
+  services: [],
+  serviceCategories: [],
+  orders: [],
+  bookings: [],
+  reviews: [],
+  dashboard: {},
+  settings: { name: '', email: '', notifications: { newUsers: true, newBookings: true, lowStock: false } },
+}
+
+const title = (value = '') => value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+
+function mapProduct(product) {
   return {
-    users: sampleAdminUsers,
-    providers: providers.map((provider, index) => ({
-      ...provider,
-      approvalStatus: ['Approved', 'Pending', 'Rejected', 'Approved', 'Pending', 'Approved', 'Suspended'][index],
-      active: index !== 6,
+    ...product,
+    categoryId: product.category_id,
+    category: product.category || '',
+    price: Number(product.price),
+    image: product.image || product.image_url || '',
+    featured: Boolean(product.featured),
+    createdAt: product.created_at,
+    active: Boolean(product.is_active),
+    status: product.is_active ? 'Active' : 'Inactive',
+  }
+}
+
+function mapCategory(category) {
+  return { ...category, status: category.is_active ? 'Active' : 'Inactive' }
+}
+
+function mapUser(user) {
+  return {
+    ...user,
+    role: title(user.role),
+    status: user.is_active ? 'Active' : 'Inactive',
+    joinedAt: user.joined_at,
+  }
+}
+
+function mapProvider(provider) {
+  return {
+    ...provider,
+    category: provider.category || provider.service_category,
+    location: provider.location || '',
+    address: provider.address || '',
+    image: provider.image || '',
+    contactEmail: provider.contact_email || '',
+    contactPhone: provider.contact_phone || '',
+    approvalStatus: title(provider.approval_status),
+    active: Boolean(provider.is_active),
+    rating: provider.average_rating ?? '—',
+    reviewCount: provider.reviews_count ?? 0,
+    startingPrice: Number(provider.starting_price || 0),
+    serviceIds: provider.service_ids || [],
+  }
+}
+
+function mapService(service) {
+  return {
+    ...service,
+    category_id: service.category_id,
+    categoryId: service.category_id,
+    category: service.category || '',
+    startingPrice: Number(service.base_price ?? service.starting_price ?? 0),
+    duration: service.duration || service.duration_label || `${service.duration_minutes} minutes`,
+    image: service.image_url || '',
+    status: service.is_active ? 'Available' : 'Unavailable',
+  }
+}
+
+function mapOrder(order) {
+  const status = title(order.status)
+  return {
+    ...order,
+    date: order.date,
+    adminStatus: status,
+    status,
+    deliveryCharge: Number(order.delivery_fee ?? order.deliveryCharge ?? 0),
+    total: Number(order.total || 0),
+    paymentMethod: order.paymentMethod,
+    delivery: order.delivery,
+    items: (order.items || []).map((item) => ({
+      ...item,
+      productId: item.product_id || item.productId,
+      productName: item.product_name || item.productName,
+      productBrand: item.brand,
+      productImage: item.image,
+      unitPrice: Number(item.unit_price ?? item.unitPrice ?? 0),
     })),
-    products: products.map((product) => ({ ...product, active: true })),
-    categories: productCategories.map((name, index) => ({
-      id: `category-${index + 1}`,
-      name,
-      description: `Sample category for ${name.toLowerCase()} listings.`,
-      status: 'Active',
-    })),
-    services: services.map((service) => ({ ...service, status: 'Available' })),
-    orders: sampleOrders.map((order) => {
-      const items = order.items.map((item) => {
-        const product = products.find((entry) => entry.id === item.productId)
-        return {
-          ...item,
-          unitPrice: product?.price ?? 0,
-          productName: product?.name || 'Removed sample product',
-          productBrand: product?.brand || '',
-          productImage: product?.image || '',
-        }
-      })
-      return {
-        ...order,
-        items,
-        adminStatus: order.status === 'In transit' ? 'Shipped' : order.status,
-        total: items.reduce((sum, item) => sum + item.unitPrice * item.quantity, order.deliveryCharge),
-      }
-    }),
-    reviews: sampleAdminReviews,
+  }
+}
+
+function mapBooking(booking) {
+  const status = title(booking.status)
+  return {
+    ...booking,
+    id: booking.reference,
+    serviceId: booking.service_id,
+    providerId: booking.provider_id,
+    customerName: booking.customer?.name || '',
+    customerEmail: booking.customer?.email || '',
+    timeSlot: booking.time,
+    vehicleMake: booking.vehicle_make,
+    vehicleModel: booking.vehicle_model,
+    registration: booking.vehicle_registration || '',
+    address: booking.address,
+    price: Number(booking.price || 0),
+    adminStatus: status,
+    status,
+  }
+}
+
+function mapReview(review) {
+  const target = review.product?.name
+    || [review.service?.name, review.provider?.name].filter(Boolean).join(' · ')
+    || review.provider?.name
+    || '—'
+  return {
+    ...review,
+    customer: review.customer?.name || 'Customer',
+    target,
+    comment: review.body,
+    date: review.created_at,
+    visible: review.status === 'approved',
+    status: title(review.status),
+  }
+}
+
+function mapSnapshot(snapshot) {
+  return {
+    users: snapshot.users.map(mapUser),
+    providers: snapshot.providers.map(mapProvider),
+    products: snapshot.products.map(mapProduct),
+    categories: snapshot.categories.map(mapCategory),
+    services: snapshot.services.map(mapService),
+    serviceCategories: snapshot.serviceCategories,
+    orders: snapshot.orders.map(mapOrder),
+    bookings: snapshot.bookings.map(mapBooking),
+    reviews: snapshot.reviews.map(mapReview),
+    dashboard: snapshot.dashboard,
     settings: {
-      name: 'Drive Assist Admin',
-      email: 'admin@driveassist.example',
-      notifications: { newUsers: true, newBookings: true, lowStock: false },
+      ...snapshot.settings,
+      notifications: {
+        newUsers: true,
+        newBookings: true,
+        lowStock: false,
+        ...(snapshot.settings.notifications || {}),
+      },
     },
   }
 }
 
-function loadSavedData() {
-  const seed = createSeedData()
-  if (typeof window === 'undefined') return seed
+function categoryIdFor(product, categories) {
+  return product.categoryId || categories.find((category) => category.name === product.category)?.id
+}
 
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null')
-    if (!saved || typeof saved !== 'object') return seed
-    const restoredCollections = Object.fromEntries(Object.keys(seed)
-      .filter((key) => Array.isArray(seed[key]) && Array.isArray(saved[key]) && !['users', 'orders'].includes(key))
-      .map((key) => [key, saved[key]]))
-    if (Array.isArray(restoredCollections.products)) {
-      restoredCollections.products = restoredCollections.products.map((product) => {
-        if (!product.image?.includes('photo-1635784063384-44b367c70b6d')) return product
-        const seedProduct = seed.products.find((item) => item.id === product.id)
-        return seedProduct ? { ...product, image: seedProduct.image } : product
-      })
+function productPayload(product, categories) {
+  return {
+    name: product.name,
+    brand: product.brand || null,
+    category_id: categoryIdFor(product, categories),
+    sku: product.sku || null,
+    description: product.description,
+    price: Number(product.price),
+    stock: Math.floor(Number(product.stock)),
+    image_url: product.image || product.image_url || null,
+    specifications: product.specifications || {},
+    is_featured: Boolean(product.featured),
+    is_active: product.status ? product.status !== 'Inactive' : product.active !== false,
+  }
+}
+
+function categoryPayload(category) {
+  return {
+    name: category.name,
+    description: category.description || null,
+    is_active: category.status !== 'Inactive',
+  }
+}
+
+function servicePayload(service) {
+  const durationMinutes = Number(service.duration_minutes || String(service.duration).match(/\d+/)?.[0] || 60)
+  return {
+    service_category_id: service.categoryId || service.category_id,
+    name: service.name,
+    description: service.description,
+    image_url: service.image || service.image_url || null,
+    base_price: Number(service.startingPrice),
+    duration_minutes: durationMinutes,
+    duration_label: service.duration,
+    features: service.features || [],
+    is_active: service.status !== 'Unavailable',
+  }
+}
+
+function apiStatus(status) {
+  return String(status || '').toLowerCase().replaceAll(' ', '_')
+}
+
+async function syncCollection(name, previous, next, categories) {
+  const previousById = new Map(previous.map((record) => [String(record.id), record]))
+  const nextById = new Map(next.map((record) => [String(record.id), record]))
+
+  if (name === 'products' || name === 'categories' || name === 'services') {
+    const path = name === 'products' ? '/admin/products' : name === 'categories' ? '/admin/categories' : '/admin/services'
+    const payload = (record) => name === 'products' ? productPayload(record, categories)
+      : name === 'categories' ? categoryPayload(record) : servicePayload(record)
+    for (const [id, record] of nextById) {
+      const old = previousById.get(id)
+      if (!old) {
+        await apiRequest(path, { method: 'POST', body: payload(record) })
+      } else if (JSON.stringify(payload(old)) !== JSON.stringify(payload(record))) {
+        await apiRequest(`${path}/${encodeURIComponent(id)}`, { method: 'PUT', body: payload(record) })
+      }
     }
-    for (const key of ['users', 'orders']) {
-      if (Array.isArray(saved[key])) {
-        const savedById = new Map(saved[key].map((record) => [record.id, record]))
-        restoredCollections[key] = seed[key].map((record) => {
-          const restored = { ...record, ...savedById.get(record.id) }
-          if (key === 'orders' && restored.adminStatus) {
-            restored.status = restored.adminStatus === 'Shipped' ? 'In transit' : restored.adminStatus
-          }
-          return restored
+    for (const id of previousById.keys()) {
+      if (!nextById.has(id)) await apiRequest(`${path}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    }
+    return
+  }
+
+  if (name === 'providers') {
+    for (const [id, provider] of nextById) {
+      const old = previousById.get(id)
+      if (old && (old.approvalStatus !== provider.approvalStatus || old.active !== provider.active)) {
+        const status = provider.approvalStatus === 'Suspended' || !provider.active
+          ? 'suspended'
+          : apiStatus(provider.approvalStatus)
+        await apiRequest(`/admin/providers/${encodeURIComponent(id)}/approval`, {
+          method: 'PATCH',
+          body: { status },
         })
       }
     }
-    return {
-      ...seed,
-      ...restoredCollections,
-      settings: { ...seed.settings, notifications: { ...seed.settings.notifications, ...saved.settings?.notifications } },
+    return
+  }
+
+  if (name === 'users') {
+    for (const [id, user] of nextById) {
+      const old = previousById.get(id)
+      if (old && JSON.stringify([old.name, old.email, old.phone, old.status]) !== JSON.stringify([user.name, user.email, user.phone, user.status])) {
+        await apiRequest(`/admin/users/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: {
+            name: user.name,
+            email: user.email,
+            ...(user.phone ? { phone: user.phone } : {}),
+            is_active: user.status !== 'Inactive',
+          },
+        })
+      }
     }
-  } catch (error) {
-    console.warn('Drive Assist could not restore admin demo data.', error)
-    return seed
+    return
+  }
+
+  if (name === 'orders') {
+    for (const [id, order] of nextById) {
+      const old = previousById.get(id)
+      const status = apiStatus(order.adminStatus || order.status)
+      if (old && apiStatus(old.adminStatus || old.status) !== status) {
+        await apiRequest(`/admin/orders/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } })
+      }
+    }
+    return
+  }
+
+  if (name === 'bookings') {
+    for (const [id, booking] of nextById) {
+      const old = previousById.get(id)
+      const status = apiStatus(booking.adminStatus || booking.status)
+      if (old && apiStatus(old.adminStatus || old.status) !== status) {
+        await apiRequest(`/admin/bookings/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: { status, cancellation_reason: 'Cancelled by administrator.' },
+        })
+      }
+    }
+    return
+  }
+
+  if (name === 'reviews') {
+    for (const [id, review] of nextById) {
+      const old = previousById.get(id)
+      if (old && old.visible !== review.visible) {
+        await apiRequest(`/admin/reviews/${encodeURIComponent(id)}/status`, {
+          method: 'PATCH',
+          body: { status: review.visible ? 'approved' : 'hidden' },
+        })
+      }
+    }
+    for (const id of previousById.keys()) {
+      if (!nextById.has(id)) await apiRequest(`/admin/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    }
   }
 }
 
 export function AdminDataProvider({ children }) {
-  const [data, setData] = useState(loadSavedData)
+  const { user, isAuthLoading, refreshUser } = useAuth()
+  const [data, setData] = useState(emptyData)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const reload = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      if (user?.role === 'admin') {
+        const snapshot = await getAdminSnapshot()
+        setData(mapSnapshot(snapshot))
+      } else {
+        const [products, categories] = await Promise.all([
+          listProducts({ per_page: 50 }),
+          listProductCategories(),
+        ])
+        setData({
+          ...emptyData,
+          products: products.map(mapProduct),
+          categories: categories.map(mapCategory),
+        })
+      }
+    } catch (requestError) {
+      setData(emptyData)
+      setError(requestError.message || 'Drive Assist data could not be loaded from the backend.')
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
 
   useEffect(() => {
+    if (!isAuthLoading) reload()
+  }, [isAuthLoading, reload])
+
+  const updateCollection = useCallback(async (name, updater) => {
+    const previous = data[name] || []
+    const next = updater(previous)
     try {
-      const { users, orders, settings, ...otherData } = data
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        ...otherData,
-        users: users.map(({ id, role, status }) => ({ id, role, status })),
-        orders: orders.map(({ id, adminStatus }) => ({ id, adminStatus })),
-        settings: { notifications: settings.notifications },
-      }))
-    } catch (error) {
-      console.warn('Drive Assist could not persist admin demo data in this browser.', error)
+      await syncCollection(name, previous, next, data.categories)
+      await reload()
+      return true
+    } catch (requestError) {
+      setError(requestError.message || `The ${name} update could not be saved.`)
+      return false
     }
-  }, [data])
+  }, [data, reload])
+
+  const saveSettings = useCallback(async (settings) => {
+    try {
+      const saved = await saveAdminSettings(settings)
+      setData((current) => ({ ...current, settings: saved }))
+      await refreshUser()
+      setError('')
+      return true
+    } catch (requestError) {
+      setError(requestError.message || 'Admin settings could not be saved.')
+      return false
+    }
+  }, [refreshUser])
 
   const value = useMemo(() => ({
     ...data,
-    updateCollection(name, updater) {
-      setData((current) => ({ ...current, [name]: updater(current[name]) }))
-    },
-    saveSettings(settings) {
-      setData((current) => ({ ...current, settings }))
-    },
-    resetDemoData() {
-      setData(createSeedData())
-    },
-  }), [data])
+    loading,
+    error,
+    reload,
+    updateCollection,
+    saveSettings,
+  }), [data, loading, error, reload, updateCollection, saveSettings])
 
   return <AdminDataContext.Provider value={value}>{children}</AdminDataContext.Provider>
 }

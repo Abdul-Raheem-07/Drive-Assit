@@ -65,7 +65,7 @@ export default function AdminRecordDialog({ title, fields, record, submitLabel, 
             </label>
           ))}
         </div>
-        <p className="admin-form-note">Demo only. Changes stay in this browser and are not sent to a server.</p>
+        <p className="admin-form-note">Changes are submitted to the Drive Assist development API and saved to its database.</p>
         <div className="admin-dialog-actions">
           <button type="button" className="admin-button admin-button-secondary" onClick={onClose}>Cancel</button>
           <button type="submit" className="admin-button admin-button-primary">{submitLabel}</button>
