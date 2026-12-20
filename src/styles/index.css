@@ -319,6 +319,32 @@ img {
   color: var(--color-accent);
 }
 
+.logout-action-button {
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.logout-action-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.mobile-nav-link.logout-action-button {
+  width: 100%;
+}
+
+.nav-account-link {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .nav-actions {
   gap: 18px;
 }
@@ -4416,6 +4442,32 @@ img {
   background: #fff1f2;
 }
 
+.booking-status-pending {
+  color: #24466a;
+  background: #f3f8fd;
+}
+
+.booking-status-accepted {
+  color: #17613d;
+  background: #eff8f2;
+}
+
+.booking-status-rejected,
+.booking-status-cancelled {
+  color: #9d1c2a;
+  background: #fff1f2;
+}
+
+.booking-status-in-progress {
+  color: #7a4b08;
+  background: #fff7e8;
+}
+
+.booking-status-completed {
+  color: #4b5563;
+  background: #f3f4f6;
+}
+
 .booking-history-service {
   margin: 7px 0 0;
   color: var(--color-muted);
@@ -5041,6 +5093,10 @@ img {
   font-size: 11px;
   font-weight: 580;
   transition: color 140ms ease, background 140ms ease;
+}
+
+.admin-nav-link.logout-action-button {
+  width: 100%;
 }
 
 .admin-nav-link svg {
@@ -6375,5 +6431,260 @@ img {
   .admin-app-shell *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.provider-portal {
+  display: grid;
+  gap: 22px;
+}
+
+.provider-portal-status {
+  padding: 8px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-ink);
+  background: #f3f4f6;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.provider-portal-status-approved {
+  border-color: #b7e4c7;
+  color: #17653a;
+  background: #effaf2;
+}
+
+.provider-portal-status-pending {
+  border-color: #f3d9a6;
+  color: #805c12;
+  background: #fff8e8;
+}
+
+.provider-portal-status-rejected,
+.provider-portal-status-suspended {
+  border-color: #f0c1c5;
+  color: #9d1c2a;
+  background: #fff1f2;
+}
+
+.provider-portal-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.provider-portal-stats article,
+.provider-portal-section {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.provider-portal-stats article {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+}
+
+.provider-portal-stats span,
+.provider-portal-section-heading > span {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.provider-portal-stats strong {
+  color: var(--color-ink);
+  font-size: 28px;
+}
+
+.provider-portal-section {
+  display: grid;
+  gap: 17px;
+  padding: 22px;
+}
+
+.provider-portal-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.provider-portal-section-heading .eyebrow {
+  margin: 0 0 5px;
+}
+
+.provider-portal-section-heading h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.provider-portal-bookings,
+.provider-portal-service-list {
+  display: grid;
+  gap: 12px;
+}
+
+.provider-portal-booking,
+.provider-portal-service {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.provider-portal-booking-header,
+.provider-portal-block,
+.provider-portal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.provider-portal-booking h3 {
+  margin: 3px 0 0;
+}
+
+.provider-portal-booking p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.provider-portal-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.provider-portal-empty,
+.provider-portal-help {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.provider-portal-form,
+.provider-portal-section > form {
+  display: grid;
+  gap: 16px;
+}
+
+.provider-portal-service {
+  grid-template-columns: minmax(180px, 1fr) minmax(250px, 1.3fr);
+  align-items: center;
+}
+
+.provider-portal-service > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.provider-portal-service > label input,
+.provider-portal-checkbox input {
+  accent-color: var(--color-accent);
+}
+
+.provider-portal-service > label span {
+  display: grid;
+  gap: 4px;
+}
+
+.provider-portal-service small {
+  color: var(--color-muted);
+}
+
+.provider-portal-service-fields,
+.provider-portal-add-slot,
+.provider-portal-block-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.provider-portal-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.provider-portal-slots > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  color: var(--color-ink);
+  background: #f3f4f6;
+  font-size: 13px;
+}
+
+.provider-portal-slots button {
+  padding: 0;
+  border: 0;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.provider-portal-blocks {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.provider-portal-blocks h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+}
+
+.provider-portal-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.provider-portal-block {
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .provider-portal-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .provider-portal-section {
+    padding: 16px;
+  }
+
+  .provider-portal-service,
+  .provider-portal-service-fields,
+  .provider-portal-add-slot,
+  .provider-portal-block-form {
+    grid-template-columns: 1fr;
+  }
+
+  .provider-portal-booking-header,
+  .provider-portal-block {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

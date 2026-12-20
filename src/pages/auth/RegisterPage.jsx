@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Button from '../../components/common/Button'
 import FormFeedback from '../../components/auth/FormFeedback'
 import FormField from '../../components/auth/FormField'
 import PasswordField from '../../components/auth/PasswordField'
+import { useAuth } from '../../context/AuthContext'
+import { getAuthErrorMessage, mapAuthValidationErrors } from '../../features/auth/authErrors'
+import { getRoleHomePath } from '../../features/auth/authNavigation'
 import {
   validateContactFields,
   validateNewPassword,
@@ -33,9 +36,13 @@ const initialValues = {
 }
 
 export default function RegisterPage() {
+  const { signUp } = useAuth()
+  const navigate = useNavigate()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
   const [feedback, setFeedback] = useState('')
+  const [feedbackType, setFeedbackType] = useState('error')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const isProvider = values.accountType === 'provider'
 
   function handleChange(event) {
@@ -65,7 +72,7 @@ export default function RegisterPage() {
     return { ...nextErrors, ...validateNewPassword(values.password, values.confirmPassword) }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const nextErrors = validate()
     setErrors(nextErrors)
@@ -74,7 +81,18 @@ export default function RegisterPage() {
       return
     }
 
-    setFeedback('Your details passed frontend validation, but registration is not connected yet. No account was created.')
+    setFeedback('')
+    setIsSubmitting(true)
+    try {
+      const user = await signUp(values)
+      navigate(getRoleHomePath(user), { replace: true })
+    } catch (error) {
+      setErrors(mapAuthValidationErrors(error.errors, { isProvider }))
+      setFeedbackType('error')
+      setFeedback(getAuthErrorMessage(error, 'Could not create your account. Please try again.'))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -121,8 +139,10 @@ export default function RegisterPage() {
           <PasswordField name="confirmPassword" label="Confirm password" value={values.confirmPassword} onChange={handleChange} error={errors.confirmPassword} autoComplete="new-password" />
         </div>
 
-        {feedback && <FormFeedback>{feedback}</FormFeedback>}
-        <Button className="auth-submit-button" type="submit">Create account</Button>
+        {feedback && <FormFeedback type={feedbackType}>{feedback}</FormFeedback>}
+        <Button className="auth-submit-button" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+          {isSubmitting ? 'Creating account…' : 'Create account'}
+        </Button>
       </form>
 
       <p className="auth-switch-prompt">

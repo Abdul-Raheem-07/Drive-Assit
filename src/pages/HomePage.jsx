@@ -1,25 +1,47 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, ArrowUpRight, BatteryCharging, Check, Search, ShieldCheck, Wrench } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Container from '../components/common/Container'
+import FormFeedback from '../components/auth/FormFeedback'
 import SectionHeading from '../components/common/SectionHeading'
 import ProductCard from '../components/home/ProductCard'
 import ProviderCard from '../components/home/ProviderCard'
 import ServiceCard from '../components/home/ServiceCard'
 import { useAdminData } from '../features/admin/context/AdminDataContext'
+import { listProviders, listServices } from '../features/services/api/directory'
 import { matchesSearchText } from '../utils/searchText'
 import { serviceCategories } from '../data/homeData'
 
 export default function HomePage() {
   const [search, setSearch] = useState('')
   const navigate = useNavigate()
-  const { products, providers, services } = useAdminData()
+  const { products } = useAdminData()
+  const [services, setServices] = useState([])
+  const [providers, setProviders] = useState([])
+  const [directoryError, setDirectoryError] = useState('')
+  const [directoryLoading, setDirectoryLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([listServices({ per_page: 50 }), listProviders({ per_page: 50 })])
+      .then(([serviceRecords, providerRecords]) => {
+        if (!active) return
+        setServices(serviceRecords)
+        setProviders(providerRecords)
+      })
+      .catch((error) => {
+        if (active) setDirectoryError(error.message)
+      })
+      .finally(() => {
+        if (active) setDirectoryLoading(false)
+      })
+    return () => { active = false }
+  }, [])
   const featuredParts = useMemo(() => ['brake-pad-set', 'engine-air-filter', 'led-headlight-kit', 'all-season-tyre']
     .map((productId) => products.find((product) => product.id === productId))
     .filter(Boolean), [products])
-  const featuredProviders = providers.filter((provider) => provider.active !== false
-    && provider.approvalStatus === 'Approved').slice(0, 3)
+  const featuredProviders = providers.slice(0, 3)
   const visibleServiceCategories = serviceCategories.filter((category) => services.some((service) => (
     service.status !== 'Unavailable' && service.name.toLowerCase() === category.name.toLowerCase()
   )))
@@ -93,6 +115,8 @@ export default function HomePage() {
           <div className="service-grid">
             {visibleServiceCategories.map((service) => <ServiceCard key={service.name} {...service} />)}
           </div>
+          {directoryLoading && <p className="provider-demo-note">Loading the service catalogue…</p>}
+          {directoryError && <FormFeedback type="error">{directoryError} Service listings may be unavailable until the backend reconnects.</FormFeedback>}
         </Container>
       </section>
 
@@ -116,13 +140,15 @@ export default function HomePage() {
           <SectionHeading
             eyebrow="Local support"
             title="Popular service providers"
-            description="Browse fictional automotive providers, sample ratings, and service areas."
+            description="Explore approved provider profiles and their listed services."
             linkTo="/providers"
             linkLabel="Browse providers"
           />
-          <div className="provider-grid">
-            {featuredProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}
-          </div>
+          {featuredProviders.length
+            ? <div className="provider-grid">{featuredProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}</div>
+            : <p className="provider-demo-note">{directoryLoading
+              ? 'Loading approved provider profiles…'
+              : directoryError ? 'Provider listings could not be loaded.' : 'No approved providers are currently listed.'}</p>}
         </Container>
       </section>
 

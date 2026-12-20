@@ -1,0 +1,275 @@
+# Drive Assist Backend Setup
+
+The Laravel API lives in `backend/` and is a separate project from the React/Vite frontend. Authentication, the seeded services/provider directory, customer bookings, provider availability, and provider self-service endpoints are implemented. Product/cart/order/payment, review, provider approval, email, and SMS APIs remain out of scope.
+
+## Prerequisites
+
+- PHP 8.2+ with `openssl`, `mbstring`, `pdo_mysql`, and `tokenizer` enabled.
+- Composer 2.
+- MySQL 8+ or MariaDB 10.4+ running locally.
+- Node.js is needed only for the existing Vite frontend.
+
+The checked development environment has PHP 8.2.12, Composer 2.10.3, MariaDB 10.4.32, and Laravel 12.77.0.
+
+## Install and configure
+
+In PowerShell, from the repository root:
+
+```powershell
+Set-Location .\backend
+Copy-Item .env.example .env
+composer install
+php artisan key:generate
+```
+
+Edit `backend/.env` for the local MySQL account. The application is configured for its own database named `drive_assist`; do not point it at another project's database.
+
+```dotenv
+APP_URL=http://127.0.0.1:8000
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=drive_assist
+DB_USERNAME=root
+DB_PASSWORD=
+FRONTEND_URL=http://localhost:5173
+FRONTEND_URL_ALTERNATE=http://127.0.0.1:5173
+```
+
+Set `DB_PASSWORD` to the password for your local MySQL account if one is configured. Do not commit `.env` or put real credentials in `.env.example`.
+
+Create the dedicated database once, if it does not exist. This command creates only `drive_assist`; it does not drop or reset any database:
+
+```sql
+CREATE DATABASE drive_assist CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Then apply schema migrations:
+
+```powershell
+php artisan migrate
+php artisan migrate:status
+```
+
+The migrations create authentication tables, provider profiles, the service catalogue, provider-service pricing, weekly availability, unavailable periods, and bookings. Product, cart, order, payment, and review tables are not included.
+
+Seed clearly-labelled sample service and provider records after migrations:
+
+```powershell
+php artisan db:seed --class=ServiceCatalogSeeder
+```
+
+The seeder creates demo catalogue records and provider accounts with random, non-login passwords. It does not seed customer bookings or create usable provider credentials. Register a provider through the API to use the provider portal.
+
+## Optional admin account seeding
+
+Public registration accepts only customer/provider roles. To create an admin explicitly, set these values in the ignored local `.env` first; the password must be at least 12 characters:
+
+```dotenv
+ADMIN_SEED_NAME=Local Admin
+ADMIN_SEED_EMAIL=admin@example.test
+ADMIN_SEED_PHONE=+92 300 0000000
+ADMIN_SEED_PASSWORD=use-a-local-secret-of-at-least-12-characters
+```
+
+Then run:
+
+```powershell
+php artisan db:seed --class=AdminUserSeeder
+```
+
+The default `db:seed` does not create accounts. The admin seeder refuses to run when any required setting is missing.
+
+## Run the API
+
+From `backend/`:
+
+```powershell
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+The health endpoint is `http://127.0.0.1:8000/up`. API requests use `http://127.0.0.1:8000/api`. The API allows the configured Vite origins and uses bearer-token authentication; CORS credentials/cookie authentication are disabled.
+
+The frontend defaults to `http://127.0.0.1:8000/api`. To override it, copy the repository-root `.env.example` to `.env.local` in the repository root and set `VITE_API_BASE_URL`; restart Vite after changing the value.
+
+## Authentication endpoints
+
+Send JSON with `Accept: application/json` and `Content-Type: application/json`. Validation failures return `422` with Laravel's `message` and field-keyed `errors`. Protected routes require `Authorization: Bearer <token>`. Auth routes are rate-limited to five requests per minute per client IP. Issued personal access tokens expire after seven days; logout revokes the current token.
+
+### Register a customer
+
+`POST /api/register`
+
+```json
+{
+  "name": "Jordan Lee",
+  "email": "jordan@example.test",
+  "phone": "+92 300 1234567",
+  "role": "customer",
+  "password": "replace-with-a-strong-password",
+  "password_confirmation": "replace-with-a-strong-password"
+}
+```
+
+Returns `201 Created`:
+
+```json
+{
+  "data": {
+    "user": {
+      "id": 1,
+      "name": "Jordan Lee",
+      "email": "jordan@example.test",
+      "phone": "+92 300 1234567",
+      "role": "customer",
+      "provider_profile": null,
+      "created_at": "2026-12-20T00:00:00.000000Z"
+    },
+    "token": "<returned-once>"
+  },
+  "message": "Account created successfully."
+}
+```
+
+### Register a provider
+
+Use `role: "provider"` and include provider fields. New providers start with `approval_status: "pending"`; registration does not approve them.
+
+```json
+{
+  "name": "Sam Provider",
+  "email": "sam@example.test",
+  "phone": "+92 300 1234567",
+  "role": "provider",
+  "business_name": "Northside Auto Care",
+  "service_category": "repair",
+  "address": "45 Example Road",
+  "password": "replace-with-a-strong-password",
+  "password_confirmation": "replace-with-a-strong-password"
+}
+```
+
+Accepted service categories: `repair`, `towing`, `ev-charging`, `tyres`, `inspection`, `detailing`, and `other`.
+
+### Login
+
+`POST /api/login`
+
+```json
+{
+  "email": "jordan@example.test",
+  "password": "replace-with-a-strong-password"
+}
+```
+
+Returns `200 OK` using the same `data.user` and `data.token` structure as registration. Invalid credentials return `401 Unauthorized` with a generic message.
+
+### Current user
+
+`GET /api/user` — requires a bearer token. Returns `{ "data": { ...user fields... } }`; password hashes and token hashes are never serialized.
+
+### Update profile
+
+`PUT /api/user/profile` or `PATCH /api/user/profile` — requires a bearer token.
+
+```json
+{
+  "name": "Jordan Lee",
+  "email": "jordan@example.test",
+  "phone": "+92 300 7654321"
+}
+```
+
+Provider accounts may additionally send `provider_profile` with only `business_name`, `service_category`, `description`, and/or `address`. The endpoint prohibits `role` and `password` changes. Updating an email clears its verification timestamp.
+
+Returns `200 OK` with `{ "data": { ...updated user... }, "message": "Profile updated successfully." }`.
+
+### Logout
+
+`POST /api/logout` — requires a bearer token. Revokes only the current token and returns:
+
+```json
+{
+  "data": null,
+  "message": "Signed out successfully."
+}
+```
+
+### Role authorization probe
+
+`GET /api/admin/access-check` is a minimal, protected authorization check for testing the admin middleware. It is not an admin dashboard API. The route requires a token belonging to a user whose server-side role is `admin`; a customer/provider receives `403 Forbidden`.
+
+## Services, providers, bookings, and availability
+
+Public directory endpoints return active services and only approved, active providers. Sample catalogue/profile records have `is_demo: true`; provider ratings and reviews are not fabricated.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/service-categories` | Public | Active service categories |
+| GET | `/api/services`, `/api/services/{service}` | Public | Active service directory and details |
+| GET | `/api/providers`, `/api/providers/{provider}` | Public | Approved, active provider directory/details |
+| GET | `/api/providers/{provider}/services` | Public | Services and that provider's price/duration |
+| GET | `/api/providers/{provider}/availability?service_id=...&date=YYYY-MM-DD` | Public | Currently available start times; response includes timezone and provider price |
+| GET/POST | `/api/bookings` | Customer | List the signed-in customer's bookings or submit a booking request |
+| GET/PATCH | `/api/bookings/{reference}`, `/api/bookings/{reference}/cancel` | Customer | View/cancel own upcoming pending request |
+| GET | `/api/provider/dashboard`, `/api/provider/bookings` | Provider | Provider summary and own bookings (approval required for bookings) |
+| PATCH | `/api/provider/bookings/{reference}/decision` | Approved provider | Accept or reject a pending booking |
+| PATCH | `/api/provider/bookings/{reference}/status` | Approved provider | Move accepted → in progress → completed |
+| PATCH | `/api/provider/profile` | Provider | Update own business profile |
+| GET/PUT | `/api/provider/services` | Provider | View service catalogue; approved providers update own prices/services |
+| GET/PUT | `/api/provider/availability`, `/api/provider/availability/weekly` | Provider | View and replace own weekly slots |
+| POST/DELETE | `/api/provider/availability/blocks`, `/api/provider/availability/blocks/{id}` | Approved provider | Add/remove own future unavailability |
+
+Booking creation uses the authenticated customer account for customer name/phone. Example:
+
+```json
+{
+  "service_id": "ev-charging",
+  "provider_id": "voltway-charge",
+  "date": "2027-01-15",
+  "time": "11:00",
+  "vehicle_make": "Toyota",
+  "vehicle_model": "Corolla",
+  "vehicle_registration": "ABC-123",
+  "address": "45 Example Road, Lahore",
+  "instructions": "Please call on arrival."
+}
+```
+
+The server validates service/provider assignment and availability, stores a price/duration/name snapshot, and returns a `pending` request. Provider acceptance is a separate API action; no payment is collected. Booking statuses are `pending`, `accepted`, `rejected`, `in_progress`, `completed`, and `cancelled`. Customers may cancel only their own upcoming `pending` requests. Provider actions are scoped to the authenticated provider profile.
+
+## Frontend authentication integration
+
+The React authentication pages use these endpoints through the shared client in `src/api/`. Registration and login expect `data.user` and `data.token`; current-user and profile endpoints expect `data` to contain the user resource. Laravel field-keyed validation errors are mapped to matching form controls.
+
+| Existing form value | API field |
+|---|---|
+| `fullName` (customer) / `ownerName` (provider) | `name` |
+| `accountType` | `role` (`customer` or `provider`) |
+| `confirmPassword` | `password_confirmation` |
+| `businessName` | `business_name` |
+| `serviceCategory` | `service_category` |
+| `businessAddress` | `address` |
+| Profile `fullName` | `name` |
+| Login `email`, `password` | `email`, `password` |
+
+The login form's `remember` checkbox selects browser token persistence only; it does not change server token lifetime. Tokens are stored in sessionStorage by default and localStorage when “Remember me” is checked. Neither passwords nor profile data are stored there. Bearer tokens are accessible to JavaScript and therefore remain exposed to XSS; this local academic-project strategy is not an HttpOnly-cookie design. The frontend guard is for user experience only; protected backend routes must enforce authorization. The forgot-password UI has no matching reset endpoint, so password recovery is not integrated.
+
+Service/provider directory pages, customer booking history/details/cancellation, and the provider dashboard call the Laravel API. The `BookingContext` and Admin dashboard booking records remain local demo state, separate from customer bookings. The admin dashboard's records and CRUD actions remain local demo state; they do not call admin APIs. The only current admin API is `/api/admin/access-check`; provider approval remains admin-managed in a later phase.
+
+## Tests and migration safety
+
+Run the backend tests from `backend/`:
+
+```powershell
+php artisan test
+```
+
+The test suite forces SQLite `:memory:` so test migrations and fixtures cannot modify MySQL data. To verify the configured MySQL connection, first confirm that `DB_DATABASE=drive_assist` points to the dedicated development database, then run `php artisan migrate:status`. Do not use `migrate:fresh`, `db:wipe`, or reset commands against a database containing data.
+
+## Implemented scope and remaining work
+
+- Implemented: Laravel REST API foundation, MySQL configuration, Sanctum bearer tokens, customer/provider registration, login/logout, current-user/profile endpoints, provider profile creation, role middleware, protected authorization probe, CORS allow-list, migrations, service/provider directory, availability, booking workflow, provider portal endpoints, and tests.
+- Implemented: React integration for registration, login, current-user restoration, logout, and basic profile updates.
+- Implemented: React service/provider directory, authenticated customer booking requests/history/cancellation, and provider self-service for profile, services/prices, availability, and booking workflow.
+- Not implemented: email verification/password reset delivery, admin-controlled provider approval, product/cart/order APIs, payments, reviews, admin CRUD APIs, or production hosting.

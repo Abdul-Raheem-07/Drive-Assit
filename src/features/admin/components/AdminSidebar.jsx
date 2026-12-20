@@ -4,6 +4,7 @@ import {
   ArrowLeft, Store,
 } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
+import LogoutButton from '../../../components/auth/LogoutButton'
 
 const navigation = [
   { label: 'Overview', path: '/admin', icon: Gauge, end: true },
@@ -48,8 +49,10 @@ export default function AdminSidebar({ open = false, onClose }) {
       </nav>
       <div className="admin-sidebar-bottom">
         <Link to="/" className="admin-nav-link" onClick={onClose}><ArrowLeft size={18} /><span>Back to Website</span></Link>
-        <Link to="/login" className="admin-nav-link admin-logout-link" onClick={onClose}><LogOut size={18} /><span>Logout</span></Link>
-        <div className="admin-sidebar-disclaimer">Demo UI only · no real admin authorization</div>
+        <LogoutButton className="admin-nav-link admin-logout-link" onClick={onClose}>
+          <LogOut size={18} /><span>Logout</span>
+        </LogoutButton>
+        <div className="admin-sidebar-disclaimer">Sample admin data · access requires an authenticated admin account</div>
       </div>
     </aside>
   )

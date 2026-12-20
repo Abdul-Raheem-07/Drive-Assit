@@ -7,6 +7,10 @@ export function isValidPhone(value) {
   return /^\+?[\d\s().-]+$/.test(value.trim()) && digits.length >= 7 && digits.length <= 15
 }
 
+export function isValidAuthPhone(value) {
+  return /^(?=.*\d)\+?[0-9\s().-]{7,24}$/.test(value.trim())
+}
+
 export function validateContactFields(values, { nameField = 'fullName', nameLabel = 'Full name' } = {}) {
   const errors = {}
   const name = values[nameField]?.trim() || ''
@@ -17,7 +21,7 @@ export function validateContactFields(values, { nameField = 'fullName', nameLabe
   if (!email) errors.email = 'Email is required.'
   else if (!isValidEmail(email)) errors.email = 'Enter a valid email address.'
   if (!phone) errors.phone = 'Phone number is required.'
-  else if (!isValidPhone(phone)) errors.phone = 'Enter a valid phone number.'
+  else if (!isValidAuthPhone(phone)) errors.phone = 'Enter a valid phone number.'
 
   return errors
 }
