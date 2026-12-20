@@ -46,10 +46,10 @@ npm run preview
 - `/my-bookings` Sample and locally saved demo bookings
 - `/my-bookings/:bookingId` Demo booking details and local cancellation
 - `/compare` Car comparison placeholder
-- `/login` Login UI (not connected to authentication)
-- `/register` Customer and service-provider registration UI
+- `/login` Laravel Sanctum-backed login (requires the local API)
+- `/register` Laravel-backed customer and provider registration
 - `/forgot-password` Password-reset UI (does not send email)
-- `/profile` Editable profile preview (not saved to a backend)
+- `/profile` Authenticated profile, loaded and saved through the Laravel API
 - `/admin` Admin dashboard overview (local demo data; no real authorization)
 - `/admin/users` Demo user management
 - `/admin/providers` Demo provider review and status controls
@@ -89,6 +89,8 @@ src/
   main.jsx
 ```
 
-Product, service, provider, order, and booking content is sample data, with externally hosted Unsplash images. The demo cart stores only product IDs and quantities in browser localStorage. Demo bookings persist the service, provider, appointment, vehicle make/model, price, status, and reference; contact details, service address, vehicle registration, and notes are kept only in the current page session. Checkout never submits personal details, creates a real order, or processes payment. Booking requests and cancellations are local demonstrations and are not confirmed with a provider. Replace sample data with approved project assets and Laravel API integration when available. Inter is loaded from Google Fonts; a system sans-serif fallback is used if it is unavailable.
+Authentication uses the Laravel API at `http://127.0.0.1:8000/api` by default; override it with `VITE_API_BASE_URL` in the frontend environment. Login, customer/provider registration, current-user restoration, logout, and basic profile updates use Sanctum bearer tokens. The login “Remember me” option selects localStorage rather than sessionStorage; passwords and profile data are not persisted by the frontend. Password-reset email delivery is not implemented.
 
-The admin dashboard reuses the sample marketplace records and adds fictional user and review records. Its CRUD, approval, status, moderation, and settings actions persist in browser localStorage as demo state only. It does not enforce access control or update a backend; do not use it to manage real accounts or fulfillment.
+Product, service, provider, order, and booking content is sample data, with externally hosted Unsplash images. The demo cart stores only product IDs and quantities in browser localStorage. Demo bookings persist the service, provider, appointment, vehicle make/model, price, status, and reference; contact details, service address, vehicle registration, and notes are kept only in the current page session. Checkout never submits personal details, creates a real order, or processes payment. Booking requests and cancellations are local demonstrations and are not confirmed with a provider. Inter is loaded from Google Fonts; a system sans-serif fallback is used if it is unavailable.
+
+The admin dashboard reuses the sample marketplace records and adds fictional user and review records. Admin routes have a frontend role guard, but CRUD, approval, status, moderation, and settings actions persist in browser localStorage as demo state only and do not call admin APIs. Backend authorization remains the security boundary; do not use the dashboard to manage real accounts or fulfillment.

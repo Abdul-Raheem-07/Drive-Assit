@@ -41,7 +41,7 @@ export default function AuthLayout() {
       </main>
 
       <footer className="auth-footer">
-        <Container>Drive Assist · Frontend preview — account actions are not connected to a backend.</Container>
+        <Container>Drive Assist · Account access is connected. Password recovery is not available yet.</Container>
       </footer>
     </div>
   )

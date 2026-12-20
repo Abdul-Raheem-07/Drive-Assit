@@ -1,8 +1,8 @@
 # Drive Assist Backend Integration Plan
 
-## Scope and current boundary
+## Scope and current boundary (updated after Phase 7)
 
-This document describes a future Laravel API integration for the existing React/Vite frontend. The application currently uses fictional in-repository fixtures and browser-local demo state. It has no connected backend, real authentication, live inventory, provider availability, payment processing, or server-side admin authorization. Demo actions must not be presented as production transactions.
+Most business modules still use fictional in-repository fixtures and browser-local demo state. As of Phase 7, registration, login, token-backed current-user restoration, logout, and basic profile updates are connected to the Laravel Sanctum API. The application still has no live inventory, provider availability, order/booking fulfillment, payment processing, or admin CRUD API. Demo actions must not be presented as production transactions.
 
 ## Existing frontend data and state
 
@@ -63,7 +63,8 @@ Admin list endpoints should support bounded `page`/`per_page`, search, and valid
 
 ## Authentication, authorization, and status policy
 
-- Treat all current login/register/profile pages as UI demonstrations until the API is connected. A frontend route guard or hidden menu is not an access-control boundary.
+- Login/register/profile pages use the Laravel Sanctum API for authentication and basic profile updates. The forgot-password flow remains a UI-only demonstration until a reset endpoint and delivery service are implemented.
+- The React route guard uses the authenticated user's returned role to improve navigation. It is not an access-control boundary; protected API routes must enforce authorization on the server.
 - Use server-side customer ownership checks for profile, cart, order, booking, and review data.
 - Restrict provider actions to the authenticated provider profile and only its services/bookings.
 - Restrict every `/admin/*` API to an authenticated, authorized admin; consider policies/gates and least privilege, with audit records for approvals, suspensions, status changes, and deletes.
@@ -90,7 +91,7 @@ Admin list endpoints should support bounded `page`/`per_page`, search, and valid
 
 ## Frontend integration architecture
 
-Keep the current sample fixtures as an offline/demo adapter. When the Laravel API is ready:
+Keep current sample fixtures as an offline/demo adapter for business modules that do not yet have APIs. Authentication is already API-backed. For subsequent integrations:
 
 1. Define typed-by-convention request/response shapes and error contracts before wiring screens.
 2. Add a single same-origin HTTP client under `src/api/` for credentials, CSRF initialization, JSON parsing, timeouts, and structured API errors.
@@ -117,6 +118,8 @@ Keep the current sample fixtures as an offline/demo adapter. When the Laravel AP
 - The UI displays PKR-style `Rs` amounts but fixtures contain no explicit currency field.
 - Product category names are currently strings; they should become stable category IDs on the API.
 - Sample provider ratings and availability are illustrative and must not be reused as live business facts.
-- The current user-facing `/profile` and login/register screens do not authenticate against a server.
+- Login, customer/provider registration, current-user restoration, logout, and basic profile updates use the Laravel API. Bearer tokens are stored in sessionStorage by default or localStorage when “Remember me” is selected; they remain JavaScript-accessible and are not an HttpOnly-cookie session.
+- The frontend does not call the admin access-check endpoint during route rendering. Admin dashboard data and CRUD actions remain local demo state; server-side admin APIs are still required.
+- Password recovery remains a UI-only flow with no matching backend endpoint.
 - Demo checkout does not create an order record; order history remains separate sample data.
 - Booking snapshots and local persistence are demonstration aids, not a durable or privacy-reviewed production store.

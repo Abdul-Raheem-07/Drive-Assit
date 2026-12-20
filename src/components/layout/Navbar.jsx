@@ -4,6 +4,8 @@ import { Link, NavLink } from 'react-router-dom'
 import Button from '../common/Button'
 import Container from '../common/Container'
 import { useCart } from '../../context/CartContext'
+import { useAuth } from '../../context/AuthContext'
+import LogoutButton from '../auth/LogoutButton'
 
 const links = [
   { label: 'Home', to: '/' },
@@ -17,6 +19,7 @@ const links = [
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { itemCount } = useCart()
+  const { user, isAuthLoading } = useAuth()
   const closeMenu = () => setMenuOpen(false)
 
   return (
@@ -39,8 +42,17 @@ export default function Navbar() {
             <span>Cart</span>
             <span className="cart-nav-count" aria-hidden="true">{itemCount}</span>
           </Link>
-          <Link className="login-link" to="/login">Log in</Link>
-          <Button to="/register" className="nav-register">Create account</Button>
+          {!isAuthLoading && (user ? (
+            <>
+              <Link className="login-link nav-account-link" to="/profile">{user.name}</Link>
+              <LogoutButton className="login-link" />
+            </>
+          ) : (
+            <>
+              <Link className="login-link" to="/login">Log in</Link>
+              <Button to="/register" className="nav-register">Create account</Button>
+            </>
+          ))}
         </div>
         <button
           className="icon-button mobile-menu-toggle"
@@ -63,8 +75,17 @@ export default function Navbar() {
           <Link className="mobile-nav-link mobile-cart-link" to="/cart" onClick={closeMenu}>
             <ShoppingCart size={17} aria-hidden="true" /> Cart <span className="cart-nav-count">{itemCount}</span>
           </Link>
-          <Link className="mobile-nav-link" to="/login" onClick={closeMenu}>Log in</Link>
-          <Button to="/register" onClick={closeMenu}>Create account</Button>
+          {!isAuthLoading && (user ? (
+            <>
+              <Link className="mobile-nav-link" to="/profile" onClick={closeMenu}>{user.name}</Link>
+              <LogoutButton className="mobile-nav-link" onClick={closeMenu} />
+            </>
+          ) : (
+            <>
+              <Link className="mobile-nav-link" to="/login" onClick={closeMenu}>Log in</Link>
+              <Button to="/register" onClick={closeMenu}>Create account</Button>
+            </>
+          ))}
         </Container>
       </nav>
     </header>

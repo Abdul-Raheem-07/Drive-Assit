@@ -1,6 +1,7 @@
 import { Menu } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import AdminBreadcrumbs from './AdminBreadcrumbs'
+import { useAuth } from '../../../context/AuthContext'
 
 const pageTitles = {
   '/admin': 'Overview',
@@ -17,7 +18,9 @@ const pageTitles = {
 
 export default function AdminHeader({ onMenuClick }) {
   const { pathname } = useLocation()
+  const { user } = useAuth()
   const title = pageTitles[pathname] || 'Admin'
+  const initials = user?.name?.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase() || 'DA'
 
   return (
     <header className="admin-header">
@@ -29,8 +32,8 @@ export default function AdminHeader({ onMenuClick }) {
         <h1>{title}</h1>
       </div>
       <div className="admin-header-profile">
-        <span className="admin-header-avatar" aria-hidden="true">DA</span>
-        <span><strong>Demo Admin</strong><small>Local preview</small></span>
+        <span className="admin-header-avatar" aria-hidden="true">{initials}</span>
+        <span><strong>{user?.name || 'Admin'}</strong><small>{user?.email}</small></span>
       </div>
     </header>
   )

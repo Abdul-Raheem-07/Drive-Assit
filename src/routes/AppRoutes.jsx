@@ -4,6 +4,7 @@ import AuthLayout from '../layouts/AuthLayout'
 import HomePage from '../pages/HomePage'
 import NotFoundPage from '../pages/NotFoundPage'
 import Container from '../components/common/Container'
+import RequireAuth from '../components/auth/RequireAuth'
 import LoginPage from '../pages/auth/LoginPage'
 import RegisterPage from '../pages/auth/RegisterPage'
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
@@ -53,23 +54,27 @@ function PlaceholderPage({ title, description }) {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="admin" element={<AdminLayout />}>
-        <Route index element={<AdminDashboardPage />} />
-        <Route path="users" element={<AdminUsersPage />} />
-        <Route path="providers" element={<AdminProvidersPage />} />
-        <Route path="products" element={<AdminProductsPage />} />
-        <Route path="categories" element={<AdminCategoriesPage />} />
-        <Route path="services" element={<AdminServicesPage />} />
-        <Route path="orders" element={<AdminOrdersPage />} />
-        <Route path="bookings" element={<AdminBookingsPage />} />
-        <Route path="reviews" element={<AdminReviewsPage />} />
-        <Route path="settings" element={<AdminSettingsPage />} />
+      <Route element={<RequireAuth allowedRoles={['admin']} />}>
+        <Route path="admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="providers" element={<AdminProvidersPage />} />
+          <Route path="products" element={<AdminProductsPage />} />
+          <Route path="categories" element={<AdminCategoriesPage />} />
+          <Route path="services" element={<AdminServicesPage />} />
+          <Route path="orders" element={<AdminOrdersPage />} />
+          <Route path="bookings" element={<AdminBookingsPage />} />
+          <Route path="reviews" element={<AdminReviewsPage />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
+        </Route>
       </Route>
       <Route element={<AuthLayout />}>
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="profile" element={<ProfilePage />} />
+        <Route element={<RequireAuth />}>
+          <Route path="profile" element={<ProfilePage />} />
+        </Route>
       </Route>
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
