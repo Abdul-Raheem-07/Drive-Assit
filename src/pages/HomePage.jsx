@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowRight, ArrowUpRight, BatteryCharging, Check, Search, ShieldCheck, Wrench } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
@@ -7,16 +7,36 @@ import SectionHeading from '../components/common/SectionHeading'
 import ProductCard from '../components/home/ProductCard'
 import ProviderCard from '../components/home/ProviderCard'
 import ServiceCard from '../components/home/ServiceCard'
-import { featuredParts, featuredProviders, serviceCategories } from '../data/homeData'
+import { useAdminData } from '../features/admin/context/AdminDataContext'
+import { matchesSearchText } from '../utils/searchText'
+import { serviceCategories } from '../data/homeData'
 
 export default function HomePage() {
   const [search, setSearch] = useState('')
   const navigate = useNavigate()
+  const { products, providers, services } = useAdminData()
+  const featuredParts = useMemo(() => ['brake-pad-set', 'engine-air-filter', 'led-headlight-kit', 'all-season-tyre']
+    .map((productId) => products.find((product) => product.id === productId))
+    .filter(Boolean), [products])
+  const featuredProviders = providers.filter((provider) => provider.active !== false
+    && provider.approvalStatus === 'Approved').slice(0, 3)
+  const visibleServiceCategories = serviceCategories.filter((category) => services.some((service) => (
+    service.status !== 'Unavailable' && service.name.toLowerCase() === category.name.toLowerCase()
+  )))
 
   function handleSearch(event) {
     event.preventDefault()
     const query = search.trim()
-    navigate(query ? `/services?q=${encodeURIComponent(query)}` : '/services')
+    if (!query) {
+      navigate('/services')
+      return
+    }
+
+    const serviceMatch = services.some((service) => service.status !== 'Unavailable'
+      && matchesSearchText(`${service.name} ${service.category} ${service.description}`, query))
+    const productMatch = products.some((product) => matchesSearchText(`${product.name} ${product.brand} ${product.category}`, query))
+    const destination = serviceMatch || !productMatch ? '/services' : '/parts'
+    navigate(`${destination}?q=${encodeURIComponent(query)}`)
   }
 
   return (
@@ -71,7 +91,7 @@ export default function HomePage() {
             linkLabel="Explore services"
           />
           <div className="service-grid">
-            {serviceCategories.map((service) => <ServiceCard key={service.name} {...service} />)}
+            {visibleServiceCategories.map((service) => <ServiceCard key={service.name} {...service} />)}
           </div>
         </Container>
       </section>
@@ -81,12 +101,12 @@ export default function HomePage() {
           <SectionHeading
             eyebrow="Parts for the road ahead"
             title="Featured spare parts"
-            description="Browse a preview of the parts marketplace. Product details and availability are coming soon."
+            description="Browse sample automotive parts with demonstration prices and stock information."
             linkTo="/parts"
             linkLabel="View all parts"
           />
           <div className="product-grid">
-            {featuredParts.map((product) => <ProductCard key={product.name} {...product} />)}
+            {featuredParts.map((product) => <ProductCard key={product.id} product={product} />)}
           </div>
         </Container>
       </section>
@@ -96,12 +116,12 @@ export default function HomePage() {
           <SectionHeading
             eyebrow="Local support"
             title="Popular service providers"
-            description="Explore service categories and discover providers as the marketplace grows."
-            linkTo="/services"
+            description="Browse fictional automotive providers, sample ratings, and service areas."
+            linkTo="/providers"
             linkLabel="Browse providers"
           />
           <div className="provider-grid">
-            {featuredProviders.map((provider, index) => <ProviderCard key={`${provider.category}-${index}`} {...provider} />)}
+            {featuredProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}
           </div>
         </Container>
       </section>
@@ -113,7 +133,7 @@ export default function HomePage() {
             <h2>Make your next stop a charge forward.</h2>
             <p>Explore EV charging and essential vehicle services, all from one starting point.</p>
             <Button to="/services" variant="light">Explore EV services <ArrowRight size={16} aria-hidden="true" /></Button>
-            <span className="promo-footnote"><BatteryCharging size={15} aria-hidden="true" /> EV service listings are coming soon</span>
+            <span className="promo-footnote"><BatteryCharging size={15} aria-hidden="true" /> Sample EV service listings are available</span>
           </div>
           <div className="ev-promo-image">
             <img src="https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=80" alt="Modern vehicle on the road" loading="lazy" />

@@ -1,20 +1,22 @@
 import { ArrowRight, MapPin, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-export default function ProviderCard({ name, category, initials }) {
+export default function ProviderCard({ provider }) {
+  const initials = provider.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
+
   return (
     <article className="provider-card">
       <div className="provider-card-top">
         <span className="provider-avatar" aria-hidden="true">{initials}</span>
-        <span className="provider-status">Sample listing</span>
+        <span className="provider-status">Sample provider</span>
       </div>
-      <h3>{name}</h3>
-      <span className="provider-category">{category}</span>
+      <h3>{provider.name}</h3>
+      <span className="provider-category">{provider.category}</span>
       <div className="provider-meta">
-        <span><MapPin size={15} aria-hidden="true" /> Location placeholder</span>
-        <span><Star size={15} aria-hidden="true" /> Rating placeholder</span>
+        <span><MapPin size={15} aria-hidden="true" /> {provider.location}</span>
+        <span><Star size={15} aria-hidden="true" /> {provider.rating.toFixed(1)} · sample</span>
       </div>
-      <Link className="card-action" to="/services">View details <ArrowRight size={15} aria-hidden="true" /></Link>
+      <Link className="card-action" to={`/providers/${provider.id}`}>View profile <ArrowRight size={15} aria-hidden="true" /></Link>
     </article>
   )
 }
