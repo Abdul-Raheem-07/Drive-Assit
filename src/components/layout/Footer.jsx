@@ -6,6 +6,8 @@ const footerLinks = [
   { label: 'Home', to: '/' },
   { label: 'Spare parts', to: '/parts' },
   { label: 'Services', to: '/services' },
+  { label: 'Providers', to: '/providers' },
+  { label: 'My bookings', to: '/my-bookings' },
   { label: 'Compare cars', to: '/compare' },
 ]
 

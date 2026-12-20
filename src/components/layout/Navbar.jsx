@@ -1,18 +1,22 @@
 import { useState } from 'react'
-import { CarFront, Menu, X } from 'lucide-react'
+import { CarFront, Menu, ShoppingCart, X } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import Button from '../common/Button'
 import Container from '../common/Container'
+import { useCart } from '../../context/CartContext'
 
 const links = [
   { label: 'Home', to: '/' },
   { label: 'Spare parts', to: '/parts' },
+  { label: 'My orders', to: '/my-orders' },
+  { label: 'My bookings', to: '/my-bookings' },
   { label: 'Services', to: '/services' },
   { label: 'Compare cars', to: '/compare' },
 ]
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { itemCount } = useCart()
   const closeMenu = () => setMenuOpen(false)
 
   return (
@@ -30,6 +34,11 @@ export default function Navbar() {
           ))}
         </nav>
         <div className="nav-actions">
+          <Link className="cart-nav-link" to="/cart" aria-label={`Shopping cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}>
+            <ShoppingCart size={18} aria-hidden="true" />
+            <span>Cart</span>
+            <span className="cart-nav-count" aria-hidden="true">{itemCount}</span>
+          </Link>
           <Link className="login-link" to="/login">Log in</Link>
           <Button to="/register" className="nav-register">Create account</Button>
         </div>
@@ -51,6 +60,9 @@ export default function Navbar() {
               {label}
             </NavLink>
           ))}
+          <Link className="mobile-nav-link mobile-cart-link" to="/cart" onClick={closeMenu}>
+            <ShoppingCart size={17} aria-hidden="true" /> Cart <span className="cart-nav-count">{itemCount}</span>
+          </Link>
           <Link className="mobile-nav-link" to="/login" onClick={closeMenu}>Log in</Link>
           <Button to="/register" onClick={closeMenu}>Create account</Button>
         </Container>
