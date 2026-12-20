@@ -6,7 +6,7 @@ import ProviderDetails from '../components/ProviderDetails'
 
 export default function ProviderProfilePage() {
   const { providerId } = useParams()
-  const { providers, services } = useAdminData()
+  const { providers, services, reviews } = useAdminData()
   const provider = providers.find((item) => item.id === providerId)
 
   if (!provider) {
@@ -21,12 +21,16 @@ export default function ProviderProfilePage() {
     )
   }
 
+  const visibleReviews = reviews
+    .filter((review) => review.providerId === provider.id && review.visible)
+    .map((review) => ({ author: review.customer, rating: review.rating, text: review.comment }))
+
   return (
     <Container className="service-page">
       <nav className="store-breadcrumbs" aria-label="Breadcrumb">
         <Link to="/providers">Providers</Link><span aria-hidden="true">/</span><span>{provider.name}</span>
       </nav>
-      <ProviderDetails provider={provider} services={services} />
+      <ProviderDetails provider={{ ...provider, reviews: visibleReviews }} services={services} />
     </Container>
   )
 }

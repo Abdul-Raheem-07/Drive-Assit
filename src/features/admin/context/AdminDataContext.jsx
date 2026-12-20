@@ -26,14 +26,24 @@ function createSeedData() {
       status: 'Active',
     })),
     services: services.map((service) => ({ ...service, status: 'Available' })),
-    orders: sampleOrders.map((order) => ({
-      ...order,
-      adminStatus: order.status === 'In transit' ? 'Shipped' : order.status,
-      total: order.items.reduce((sum, item) => {
+    orders: sampleOrders.map((order) => {
+      const items = order.items.map((item) => {
         const product = products.find((entry) => entry.id === item.productId)
-        return sum + (product ? product.price * item.quantity : 0)
-      }, order.deliveryCharge),
-    })),
+        return {
+          ...item,
+          unitPrice: product?.price ?? 0,
+          productName: product?.name || 'Removed sample product',
+          productBrand: product?.brand || '',
+          productImage: product?.image || '',
+        }
+      })
+      return {
+        ...order,
+        items,
+        adminStatus: order.status === 'In transit' ? 'Shipped' : order.status,
+        total: items.reduce((sum, item) => sum + item.unitPrice * item.quantity, order.deliveryCharge),
+      }
+    }),
     reviews: sampleAdminReviews,
     settings: {
       name: 'Drive Assist Admin',
@@ -53,6 +63,13 @@ function loadSavedData() {
     const restoredCollections = Object.fromEntries(Object.keys(seed)
       .filter((key) => Array.isArray(seed[key]) && Array.isArray(saved[key]) && !['users', 'orders'].includes(key))
       .map((key) => [key, saved[key]]))
+    if (Array.isArray(restoredCollections.products)) {
+      restoredCollections.products = restoredCollections.products.map((product) => {
+        if (!product.image?.includes('photo-1635784063384-44b367c70b6d')) return product
+        const seedProduct = seed.products.find((item) => item.id === product.id)
+        return seedProduct ? { ...product, image: seedProduct.image } : product
+      })
+    }
     for (const key of ['users', 'orders']) {
       if (Array.isArray(saved[key])) {
         const savedById = new Map(saved[key].map((record) => [record.id, record]))

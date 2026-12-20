@@ -6,8 +6,8 @@ import { formatPrice } from '../../parts/components/formatPrice'
 
 export default function BookingCard({ booking }) {
   const { providers, services } = useAdminData()
-  const service = services.find((item) => item.id === booking.serviceId)
-  const provider = providers.find((item) => item.id === booking.providerId)
+  const service = services.find((item) => item.id === booking.serviceId) || booking.serviceSnapshot
+  const provider = providers.find((item) => item.id === booking.providerId) || booking.providerSnapshot
   if (!service || !provider) return null
 
   return (

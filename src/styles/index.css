@@ -1550,6 +1550,19 @@ img {
   transition: transform 220ms ease;
 }
 
+.sample-image-placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 80px;
+  padding: 16px;
+  place-items: center;
+  color: var(--color-muted);
+  background: #eef0f3;
+  font-size: 11px;
+  text-align: center;
+}
+
 .store-product-card:hover .store-product-image > img {
   transform: scale(1.035);
 }
@@ -2459,6 +2472,14 @@ img {
 }
 
 .order-line-item img {
+  width: 56px;
+  height: 56px;
+  border-radius: 5px;
+  background: #eef0f3;
+}
+
+.order-line-image-placeholder {
+  display: block;
   width: 56px;
   height: 56px;
   border-radius: 5px;
@@ -4503,6 +4524,11 @@ img {
   background: #eef0f3;
 }
 
+.booking-service-row > .order-line-image-placeholder {
+  width: 58px;
+  height: 52px;
+}
+
 .booking-service-row > div {
   display: grid;
   gap: 5px;
@@ -4878,6 +4904,11 @@ img {
   }
 
   .booking-service-row > img {
+    width: 46px;
+    height: 46px;
+  }
+
+  .booking-service-row > .order-line-image-placeholder {
     width: 46px;
     height: 46px;
   }

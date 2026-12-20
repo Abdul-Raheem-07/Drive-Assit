@@ -38,12 +38,12 @@ export default function ProviderDetails({ provider, services = sampleServices })
           <h2><Star size={18} aria-hidden="true" /> Ratings &amp; sample reviews</h2>
           <div className="provider-rating-summary"><strong>{provider.rating.toFixed(1)}</strong><span>out of 5 · {provider.reviewCount} sample reviews</span></div>
           <div className="provider-reviews">
-            {provider.reviews.map((review) => (
+            {provider.reviews.length ? provider.reviews.map((review) => (
               <article key={review.author + review.text}>
                 <div><strong>{review.author}</strong><span><Star size={13} aria-hidden="true" /> {review.rating}.0 sample</span></div>
                 <p>{review.text}</p>
               </article>
-            ))}
+            )) : <p>No visible sample reviews.</p>}
           </div>
         </div>
       </section>

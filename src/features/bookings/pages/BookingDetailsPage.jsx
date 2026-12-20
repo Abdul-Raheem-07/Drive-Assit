@@ -28,8 +28,9 @@ export default function BookingDetailsPage() {
     )
   }
 
-  const service = services.find((item) => item.id === booking.serviceId)
-  const provider = providers.find((item) => item.id === booking.providerId)
+  const serviceInCatalog = services.find((item) => item.id === booking.serviceId)
+  const service = serviceInCatalog || booking.serviceSnapshot
+  const provider = providers.find((item) => item.id === booking.providerId) || booking.providerSnapshot
   if (!service || !provider) {
     return (
       <Container className="service-page">
@@ -72,8 +73,8 @@ export default function BookingDetailsPage() {
           <section className="booking-detail-card">
             <h2><CalendarDays size={18} aria-hidden="true" /> Service &amp; appointment</h2>
             <div className="booking-service-row">
-              <img src={service.image} alt="" />
-              <div><Link to={`/services/${service.id}`}>{service.name}</Link><span>{service.duration} · sample estimate</span></div>
+              {service.image ? <img src={service.image} alt="" /> : <span className="order-line-image-placeholder" aria-hidden="true" />}
+              <div>{serviceInCatalog ? <Link to={`/services/${service.id}`}>{service.name}</Link> : <strong>{service.name} · removed from sample directory</strong>}<span>{service.duration} · sample estimate</span></div>
               <strong>{formatPrice(booking.price)}</strong>
             </div>
             <dl className="booking-detail-list">

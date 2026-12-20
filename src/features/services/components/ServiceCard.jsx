@@ -6,7 +6,9 @@ export default function ServiceCard({ service }) {
   return (
     <article className="service-market-card">
       <Link className="service-market-image" to={`/services/${service.id}`} aria-label={`View ${service.name} details`}>
-        <img src={service.image} alt={`${service.name} automotive service sample`} loading="lazy" />
+        {service.image
+          ? <img src={service.image} alt={`${service.name} automotive service sample`} loading="lazy" />
+          : <span className="sample-image-placeholder">No sample image available</span>}
         <span className="service-sample-label">Sample service</span>
       </Link>
       <div className="service-market-body">

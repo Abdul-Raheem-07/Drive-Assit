@@ -4,16 +4,19 @@ import { products as sampleProducts } from '../../../data/products'
 import OrderStatusBadge from './OrderStatusBadge'
 import { formatPrice } from '../../parts/components/formatPrice'
 
-export function getOrderTotal(order, products = sampleProducts) {
-  const subtotal = order.items.reduce((sum, item) => {
+export function getOrderSubtotal(order, products = sampleProducts) {
+  return order.items.reduce((sum, item) => {
     const product = products.find((entry) => entry.id === item.productId)
-    return sum + (product ? product.price * item.quantity : 0)
+    return sum + (item.unitPrice ?? product?.price ?? 0) * item.quantity
   }, 0)
-  return subtotal + order.deliveryCharge
+}
+
+export function getOrderTotal(order, products = sampleProducts) {
+  return getOrderSubtotal(order, products) + order.deliveryCharge
 }
 
 export default function OrderCard({ order, products = sampleProducts }) {
-  const productNames = order.items.map((item) => products.find((product) => product.id === item.productId)?.name).filter(Boolean)
+  const productNames = order.items.map((item) => products.find((product) => product.id === item.productId)?.name || item.productName).filter(Boolean)
 
   return (
     <article className="order-card">

@@ -6,7 +6,9 @@ export default function ProductCard({ product }) {
   return (
     <article className="product-card">
       <Link className="product-image-wrap" to={`/parts/${product.id}`} aria-label={`View ${product.name}`}>
-        <img className="product-image" src={product.image} alt={`${product.name} sample product`} loading="lazy" />
+        {product.image
+          ? <img className="product-image" src={product.image} alt={`${product.name} sample product`} loading="lazy" />
+          : <span className="sample-image-placeholder">No sample image available</span>}
         <span className="image-placeholder-label">Sample listing</span>
       </Link>
       <div className="product-card-body">

@@ -5,7 +5,7 @@ import { useAdminData } from '../../admin/context/AdminDataContext'
 import EmptyState from '../../parts/components/EmptyState'
 import { formatPrice } from '../../parts/components/formatPrice'
 import OrderStatusBadge from '../components/OrderStatusBadge'
-import { getOrderTotal } from '../components/OrderCard'
+import { getOrderSubtotal, getOrderTotal } from '../components/OrderCard'
 
 export default function OrderDetailsPage() {
   const { orderId } = useParams()
@@ -24,10 +24,7 @@ export default function OrderDetailsPage() {
     )
   }
 
-  const subtotal = order.items.reduce((sum, item) => {
-    const product = products.find((entry) => entry.id === item.productId)
-    return sum + (product ? product.price * item.quantity : 0)
-  }, 0)
+  const subtotal = getOrderSubtotal(order, products)
 
   return (
     <Container className="store-page">
@@ -44,12 +41,15 @@ export default function OrderDetailsPage() {
             <h2><PackageCheck size={19} aria-hidden="true" /> Ordered products</h2>
             {order.items.map((item) => {
               const product = products.find((entry) => entry.id === item.productId)
-              if (!product) return null
+              const name = product?.name || item.productName || 'Removed sample product'
+              const brand = product?.brand || item.productBrand
+              const image = product?.image || item.productImage
+              const unitPrice = item.unitPrice ?? product?.price ?? 0
               return (
                 <div className="order-line-item" key={item.productId}>
-                  <img src={product.image} alt={`${product.name} sample`} />
-                  <div><strong>{product.name}</strong><span>{product.brand} · Qty {item.quantity}</span></div>
-                  <strong>{formatPrice(product.price * item.quantity)}</strong>
+                  {image ? <img src={image} alt={`${name} sample`} /> : <span className="order-line-image-placeholder" aria-hidden="true" />}
+                  <div><strong>{name}</strong><span>{brand ? `${brand} · ` : ''}Qty {item.quantity}</span></div>
+                  <strong>{formatPrice(unitPrice * item.quantity)}</strong>
                 </div>
               )
             })}

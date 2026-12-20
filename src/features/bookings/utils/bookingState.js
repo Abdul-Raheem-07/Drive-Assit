@@ -1,6 +1,3 @@
-import { getProviderById } from '../../../data/providers'
-import { getServiceById } from '../../../data/services'
-
 const validStatuses = new Set([
   'Requested (demo)',
   'Accepted (demo)',
@@ -43,6 +40,29 @@ export function normalizeBookings(savedBookings, sampleBookings, services = [], 
   return [...bookingsById.values()].sort((first, second) => second.createdAt.localeCompare(first.createdAt))
 }
 
+export function attachBookingSnapshots(bookings, services, providers) {
+  return bookings.map((booking) => {
+    const service = services.find((item) => item.id === booking.serviceId)
+    const provider = providers.find((item) => item.id === booking.providerId)
+    return {
+      ...booking,
+      serviceSnapshot: booking.serviceSnapshot || (service && {
+        id: service.id,
+        name: service.name,
+        category: service.category,
+        image: service.image,
+        duration: service.duration,
+      }),
+      providerSnapshot: booking.providerSnapshot || (provider && {
+        id: provider.id,
+        name: provider.name,
+        category: provider.category,
+        location: provider.location,
+      }),
+    }
+  })
+}
+
 export function createBookingRecord(details, timestamp = Date.now()) {
   return {
     ...details,
@@ -64,6 +84,8 @@ export function serializeBookings(bookings) {
     price: booking.price,
     status: booking.status,
     createdAt: booking.createdAt,
+    serviceSnapshot: booking.serviceSnapshot,
+    providerSnapshot: booking.providerSnapshot,
   }))
 }
 

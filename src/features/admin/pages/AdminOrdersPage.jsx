@@ -51,7 +51,7 @@ export default function AdminOrdersPage() {
           <p><span>Payment method</span><strong>{selectedOrder.paymentMethod}</strong></p><p><span>Status</span><AdminStatusBadge status={selectedOrder.adminStatus} /></p>
         </div>
         <h3 className="admin-dialog-subheading">Ordered items</h3>
-        <div className="admin-order-items">{getOrderItems(selectedOrder).map((item) => <div key={item.productId}><span>{item.product?.name || 'Removed sample product'} × {item.quantity}</span><strong>{formatAdminPrice((item.product?.price || 0) * item.quantity)}</strong></div>)}</div>
+        <div className="admin-order-items">{getOrderItems(selectedOrder).map((item) => <div key={item.productId}><span>{item.product?.name || item.productName || 'Removed sample product'} × {item.quantity}</span><strong>{formatAdminPrice((item.unitPrice ?? item.product?.price ?? 0) * item.quantity)}</strong></div>)}</div>
         <div className="admin-order-total"><span>Demo total, including delivery</span><strong>{formatAdminPrice(getOrderTotal(selectedOrder, products))}</strong></div>
         <p className="admin-form-note">Status changes are local and do not update a real order.</p>
       </AdminDialog>}

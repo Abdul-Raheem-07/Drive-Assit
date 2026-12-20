@@ -34,11 +34,11 @@ export default function ServicesPage() {
     }))
   }, [searchParams])
 
-  const locations = useMemo(() => [...new Set(services.flatMap((service) => service.locations))].sort(), [])
-  const categories = useMemo(() => [...new Set(services.map((service) => service.category))].sort(), [])
+  const locations = useMemo(() => [...new Set(services.flatMap((service) => service.locations))].sort(), [services])
+  const categories = useMemo(() => [...new Set(services.map((service) => service.category))].sort(), [services])
   const visibleServices = useMemo(
     () => filterServices(services, { search, ...filters, sort }),
-    [filters, search, sort],
+    [filters, search, services, sort],
   )
 
   function clearFilters() {

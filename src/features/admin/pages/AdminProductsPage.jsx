@@ -32,9 +32,20 @@ export default function AdminProductsPage() {
 
   function saveProduct(values) {
     if (editingProduct) {
-      updateCollection('products', (current) => current.map((product) => product.id === editingProduct.id ? { ...product, ...values, stock: Math.floor(values.stock) } : product))
+      updateCollection('products', (current) => current.map((product) => product.id === editingProduct.id
+        ? { ...product, ...values, price: Number(values.price), stock: Math.floor(values.stock) }
+        : product))
     } else {
-      updateCollection('products', (current) => [{ ...values, id: makeDemoId('product'), stock: Math.floor(values.stock), featured: false, specifications: {}, createdAt: new Date().toISOString().slice(0, 10), active: true }, ...current])
+      updateCollection('products', (current) => [{
+        ...values,
+        id: makeDemoId('product'),
+        price: Number(values.price),
+        stock: Math.floor(values.stock),
+        featured: false,
+        specifications: {},
+        createdAt: new Date().toISOString().slice(0, 10),
+        active: true,
+      }, ...current])
     }
     setShowForm(false)
     setEditingProduct(null)

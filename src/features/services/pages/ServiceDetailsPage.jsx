@@ -36,7 +36,9 @@ export default function ServiceDetailsPage() {
       <div className="service-detail-layout">
         <div className="service-detail-main">
           <div className="service-detail-image">
-            <img src={service.image} alt={`${service.name} sample service`} />
+            {service.image
+              ? <img src={service.image} alt={`${service.name} sample service`} />
+              : <span className="sample-image-placeholder">No sample image available</span>}
             <span className="service-sample-label">Sample service</span>
           </div>
           <div className="service-detail-description">

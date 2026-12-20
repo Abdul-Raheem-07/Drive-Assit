@@ -11,11 +11,11 @@ export default function ProductDetails({ product }) {
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('success')
   const inStock = product.stock > 0
-  const gallery = [
+  const gallery = product.image ? [
     product.image,
     `${product.image}&crop=entropy`,
     `${product.image}&crop=edges`,
-  ]
+  ] : []
 
   function handleAdd() {
     const result = addItem(product.id, quantity)
@@ -27,10 +27,14 @@ export default function ProductDetails({ product }) {
     <div className="product-detail-layout">
       <div className="product-detail-gallery">
         <div className="product-detail-image">
-          <img src={gallery[activeImage]} alt={`${product.name} sample product image ${activeImage + 1}`} />
-          <span className="store-sample-tag">Sample image {activeImage + 1} of {gallery.length}</span>
+          {gallery.length
+            ? <>
+                <img src={gallery[activeImage]} alt={`${product.name} sample product image ${activeImage + 1}`} />
+                <span className="store-sample-tag">Sample image {activeImage + 1} of {gallery.length}</span>
+              </>
+            : <span className="sample-image-placeholder">No sample image available</span>}
         </div>
-        <div className="product-gallery-thumbnails" aria-label="Sample product image views">
+        {gallery.length > 0 && <div className="product-gallery-thumbnails" aria-label="Sample product image views">
           {gallery.map((image, index) => (
             <button
               className={`product-gallery-thumbnail${activeImage === index ? ' product-gallery-thumbnail-active' : ''}`}
@@ -43,7 +47,7 @@ export default function ProductDetails({ product }) {
               <img src={image} alt="" />
             </button>
           ))}
-        </div>
+        </div>}
         <p className="product-image-caption">Illustrative sample images · final images and fitment information may vary.</p>
       </div>
 

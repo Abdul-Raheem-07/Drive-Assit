@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { sampleBookings } from '../data/sampleBookings'
 import {
   cancelDemoBooking,
+  attachBookingSnapshots,
   createBookingRecord,
   isValidDemoBookingStatus,
   normalizeBookings,
@@ -13,13 +14,13 @@ const BookingContext = createContext(null)
 const STORAGE_KEY = 'drive-assist-demo-bookings-v1'
 
 function readBookings(services, providers) {
-  if (typeof window === 'undefined') return normalizeBookings([], sampleBookings, services, providers)
+  if (typeof window === 'undefined') return attachBookingSnapshots(normalizeBookings([], sampleBookings, services, providers), services, providers)
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]')
-    return normalizeBookings(stored, sampleBookings, services, providers)
+    return attachBookingSnapshots(normalizeBookings(stored, sampleBookings, services, providers), services, providers)
   } catch (error) {
     console.warn('Drive Assist could not restore saved demo bookings.', error)
-    return normalizeBookings([], sampleBookings, services, providers)
+    return attachBookingSnapshots(normalizeBookings([], sampleBookings, services, providers), services, providers)
   }
 }
 
@@ -41,8 +42,8 @@ export function BookingProvider({ children }) {
       return bookings.find((booking) => booking.id === bookingId)
     },
     createBooking(details) {
-      const booking = createBookingRecord(details)
-      setBookings((current) => normalizeBookings([booking, ...current], sampleBookings, services, providers))
+      const booking = attachBookingSnapshots([createBookingRecord(details)], services, providers)[0]
+      setBookings((current) => attachBookingSnapshots(normalizeBookings([booking, ...current], sampleBookings, services, providers), services, providers))
       return booking
     },
     updateBookingStatus(bookingId, status) {
