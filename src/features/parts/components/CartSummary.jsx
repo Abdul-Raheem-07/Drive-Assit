@@ -12,7 +12,7 @@ export default function CartSummary({ subtotal, delivery = 0, checkout = false }
         <Link className="button button-primary cart-checkout-link" to="/checkout">Proceed to checkout</Link>
       )}
       {!checkout && <p>Shipping is calculated at checkout.</p>}
-      {checkout && <p>Demo checkout only. No payment is processed.</p>}
+      {checkout && <p>COD is selected. No online payment is processed.</p>}
     </aside>
   )
 }

@@ -1,29 +1,25 @@
 import { ArrowRight, PackageCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { products as sampleProducts } from '../../../data/products'
 import OrderStatusBadge from './OrderStatusBadge'
 import { formatPrice } from '../../parts/components/formatPrice'
 
-export function getOrderSubtotal(order, products = sampleProducts) {
-  return order.items.reduce((sum, item) => {
-    const product = products.find((entry) => entry.id === item.productId)
-    return sum + (item.unitPrice ?? product?.price ?? 0) * item.quantity
-  }, 0)
+export function getOrderSubtotal(order) {
+  return Number(order.subtotal ?? order.items.reduce((sum, item) => sum + Number(item.unitPrice ?? item.unit_price ?? 0) * item.quantity, 0))
 }
 
-export function getOrderTotal(order, products = sampleProducts) {
-  return getOrderSubtotal(order, products) + order.deliveryCharge
+export function getOrderTotal(order) {
+  return Number(order.total ?? getOrderSubtotal(order) + Number(order.deliveryCharge ?? order.delivery_fee ?? 0))
 }
 
-export default function OrderCard({ order, products = sampleProducts }) {
-  const productNames = order.items.map((item) => products.find((product) => product.id === item.productId)?.name || item.productName).filter(Boolean)
+export default function OrderCard({ order }) {
+  const productNames = order.items.map((item) => item.productName || item.product_name).filter(Boolean)
 
   return (
     <article className="order-card">
       <div className="order-card-icon"><PackageCheck size={21} aria-hidden="true" /></div>
       <div className="order-card-main">
         <div className="order-card-heading">
-          <div><span className="card-kicker">Sample order</span><h2>{order.id}</h2></div>
+          <div><span className="card-kicker">Order</span><h2>{order.id}</h2></div>
           <OrderStatusBadge status={order.status} />
         </div>
         <p className="order-card-date">{new Date(`${order.date}T12:00:00`).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}</p>

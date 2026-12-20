@@ -8,12 +8,15 @@ export default function ProductCard({ product }) {
   const { addItem } = useCart()
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('success')
+  const [adding, setAdding] = useState(false)
   const inStock = product.stock > 0
 
-  function handleAdd() {
-    const result = addItem(product.id)
+  async function handleAdd() {
+    setAdding(true)
+    const result = await addItem(product.id)
     setMessage(result.message)
     setMessageType(result.ok ? 'success' : 'error')
+    setAdding(false)
   }
 
   return (
@@ -22,7 +25,7 @@ export default function ProductCard({ product }) {
         {product.image
           ? <img src={product.image} alt={`${product.name} sample product`} loading="lazy" />
           : <span className="sample-image-placeholder">No sample image available</span>}
-        <span className="store-sample-tag">Sample listing</span>
+        {product.is_demo && <span className="store-sample-tag">Demo listing</span>}
         {product.featured && <span className="store-featured-tag">Featured</span>}
       </Link>
       <div className="store-product-copy">
@@ -36,8 +39,8 @@ export default function ProductCard({ product }) {
         <p className="store-product-brand">{product.brand}</p>
         <strong className="store-product-price">{formatPrice(product.price)}</strong>
         <div className="store-product-actions">
-          <button className="button button-primary store-cart-button" type="button" disabled={!inStock} onClick={handleAdd}>
-            <ShoppingCart size={16} aria-hidden="true" /> Add to Cart
+          <button className="button button-primary store-cart-button" type="button" disabled={!inStock || adding} onClick={handleAdd}>
+            <ShoppingCart size={16} aria-hidden="true" /> {adding ? 'Adding…' : 'Add to Cart'}
           </button>
           <Link className="store-view-link" to={`/parts/${product.id}`}>
             <span>View details</span><ArrowRight size={15} aria-hidden="true" />

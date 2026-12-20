@@ -1,19 +1,39 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Container from '../../../components/common/Container'
-import { useAdminData } from '../../admin/context/AdminDataContext'
+import FormFeedback from '../../../components/auth/FormFeedback'
+import PageLoader from '../../../components/common/PageLoader'
 import EmptyState from '../../parts/components/EmptyState'
 import ProductSearch from '../../parts/components/ProductSearch'
+import { listProviders, listServices } from '../api/directory'
 import ProviderList from '../components/ProviderList'
 import { filterProviders } from '../utils/filterDirectory'
 
 export default function ProvidersPage() {
-  const { providers: allProviders, services } = useAdminData()
-  const providers = allProviders.filter((provider) => provider.active !== false && provider.approvalStatus === 'Approved')
+  const [providers, setProviders] = useState([])
+  const [services, setServices] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [location, setLocation] = useState('')
-  const categories = useMemo(() => [...new Set(providers.map((provider) => provider.category))].sort(), [])
-  const locations = useMemo(() => [...new Set(providers.map((provider) => provider.location))].sort(), [])
+  useEffect(() => {
+    let active = true
+    Promise.all([listProviders({ per_page: 50 }), listServices({ per_page: 50 })])
+      .then(([providerRecords, serviceRecords]) => {
+        if (!active) return
+        setProviders(providerRecords)
+        setServices(serviceRecords)
+      })
+      .catch((error) => {
+        if (active) setLoadError(error.message)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [])
+  const categories = useMemo(() => [...new Set(providers.map((provider) => provider.category))].sort(), [providers])
+  const locations = useMemo(() => [...new Set(providers.map((provider) => provider.location).filter(Boolean))].sort(), [providers])
   const filteredProviders = useMemo(
     () => filterProviders(providers, { search, category, location }, services),
     [category, location, search, providers, services],
@@ -25,13 +45,18 @@ export default function ProvidersPage() {
     setLocation('')
   }
 
+  if (loading) return <PageLoader />
+  if (loadError) {
+    return <Container className="service-page"><FormFeedback type="error">{loadError} Please check the backend connection and try again.</FormFeedback></Container>
+  }
+
   return (
     <Container className="service-page">
       <header className="service-page-heading">
         <div>
-          <p className="eyebrow">Local support · Fictional sample providers</p>
+          <p className="eyebrow">Local support · Approved providers</p>
           <h1>Meet the service providers</h1>
-          <p>Explore fictional automotive businesses. Ratings, availability, contacts, and prices are demo content.</p>
+          <p>Provider records come from the backend. Any seeded demo profile is identified on its card.</p>
         </div>
         <ProductSearch value={search} onChange={setSearch} label="Search providers" placeholder="Search provider or service" />
       </header>
@@ -43,7 +68,7 @@ export default function ProvidersPage() {
             {categories.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
-        <label className="store-filter-field"><span>Location (sample)</span>
+        <label className="store-filter-field"><span>Location</span>
           <select value={location} onChange={(event) => setLocation(event.target.value)}>
             <option value="">All locations</option>
             {locations.map((item) => <option key={item} value={item}>{item}</option>)}
@@ -52,15 +77,15 @@ export default function ProvidersPage() {
         <button className="store-text-button provider-clear-button" type="button" onClick={clearFilters}>Clear filters</button>
       </div>
       <div className="service-results-toolbar provider-results-toolbar">
-        <p><strong>{filteredProviders.length}</strong> sample providers</p>
-        <span>Ratings shown are sample data</span>
+        <p><strong>{filteredProviders.length}</strong> approved providers</p>
+        <span>Only approved, active providers are listed.</span>
       </div>
       {filteredProviders.length ? (
         <ProviderList providers={filteredProviders} />
       ) : (
         <EmptyState
           title="No providers found"
-          description="Try a different search, category, or sample location."
+          description="Try a different search, category, or location."
           action={<button className="button button-secondary" type="button" onClick={clearFilters}>Clear filters</button>}
         />
       )}

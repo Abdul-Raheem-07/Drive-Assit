@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { CarFront, Menu, ShoppingCart, X } from 'lucide-react'
+import { Bell, CarFront, Menu, ShoppingCart, X } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import Button from '../common/Button'
 import Container from '../common/Container'
 import { useCart } from '../../context/CartContext'
+import { useAuth } from '../../context/AuthContext'
+import LogoutButton from '../auth/LogoutButton'
+import { useNotifications } from '../../features/notifications/context/NotificationsContext'
 
 const links = [
   { label: 'Home', to: '/' },
@@ -17,6 +20,11 @@ const links = [
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { itemCount } = useCart()
+  const { user, isAuthLoading } = useAuth()
+  const { unreadCount } = useNotifications()
+  const accountPath = user?.role === 'provider'
+    ? '/provider/dashboard'
+    : user?.role === 'admin' ? '/admin' : '/profile'
   const closeMenu = () => setMenuOpen(false)
 
   return (
@@ -39,8 +47,21 @@ export default function Navbar() {
             <span>Cart</span>
             <span className="cart-nav-count" aria-hidden="true">{itemCount}</span>
           </Link>
-          <Link className="login-link" to="/login">Log in</Link>
-          <Button to="/register" className="nav-register">Create account</Button>
+          {user && <Link className="notification-nav-link" to="/notifications" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}>
+            <Bell size={18} aria-hidden="true" />
+            {unreadCount > 0 && <span className="notification-nav-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+          </Link>}
+          {!isAuthLoading && (user ? (
+            <>
+              <Link className="login-link nav-account-link" to={accountPath}>{user.name}</Link>
+              <LogoutButton className="login-link" />
+            </>
+          ) : (
+            <>
+              <Link className="login-link" to="/login">Log in</Link>
+              <Button to="/register" className="nav-register">Create account</Button>
+            </>
+          ))}
         </div>
         <button
           className="icon-button mobile-menu-toggle"
@@ -63,8 +84,20 @@ export default function Navbar() {
           <Link className="mobile-nav-link mobile-cart-link" to="/cart" onClick={closeMenu}>
             <ShoppingCart size={17} aria-hidden="true" /> Cart <span className="cart-nav-count">{itemCount}</span>
           </Link>
-          <Link className="mobile-nav-link" to="/login" onClick={closeMenu}>Log in</Link>
-          <Button to="/register" onClick={closeMenu}>Create account</Button>
+          {user && <Link className="mobile-nav-link" to="/notifications" onClick={closeMenu}>
+            <Bell size={17} aria-hidden="true" /> Notifications {unreadCount > 0 && <span className="notification-nav-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+          </Link>}
+          {!isAuthLoading && (user ? (
+            <>
+              <Link className="mobile-nav-link" to={accountPath} onClick={closeMenu}>{user.name}</Link>
+              <LogoutButton className="mobile-nav-link" onClick={closeMenu} />
+            </>
+          ) : (
+            <>
+              <Link className="mobile-nav-link" to="/login" onClick={closeMenu}>Log in</Link>
+              <Button to="/register" onClick={closeMenu}>Create account</Button>
+            </>
+          ))}
         </Container>
       </nav>
     </header>

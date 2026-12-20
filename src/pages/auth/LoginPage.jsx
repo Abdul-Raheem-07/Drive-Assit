@@ -1,15 +1,27 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Button from '../../components/common/Button'
 import FormFeedback from '../../components/auth/FormFeedback'
 import FormField from '../../components/auth/FormField'
 import PasswordField from '../../components/auth/PasswordField'
+import { useAuth } from '../../context/AuthContext'
+import { getAuthErrorMessage, mapAuthValidationErrors } from '../../features/auth/authErrors'
+import { getRoleRedirectPath } from '../../features/auth/authNavigation'
 import { isValidEmail } from '../../utils/authValidation'
 
 export default function LoginPage() {
+  const { signIn, authNotice } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [values, setValues] = useState({ email: '', password: '', remember: false })
   const [errors, setErrors] = useState({})
   const [feedback, setFeedback] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (authNotice) setFeedback(authNotice)
+    else if (location.state?.authNotice) setFeedback(location.state.authNotice)
+  }, [authNotice, location.state])
 
   function handleChange(event) {
     const { name, value, checked, type } = event.target
@@ -22,7 +34,7 @@ export default function LoginPage() {
     setFeedback('')
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const nextErrors = {}
     if (!values.email.trim()) nextErrors.email = 'Email is required.'
@@ -35,7 +47,16 @@ export default function LoginPage() {
       return
     }
 
-    setFeedback('Your details passed frontend validation, but sign-in is not connected yet. Your credentials were not sent.')
+    setIsSubmitting(true)
+    try {
+      const user = await signIn(values)
+      navigate(getRoleRedirectPath(user, location.state?.from?.pathname), { replace: true })
+    } catch (error) {
+      setErrors(mapAuthValidationErrors(error.errors))
+      setFeedback(getAuthErrorMessage(error, 'Could not sign in. Please try again.'))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -72,8 +93,10 @@ export default function LoginPage() {
           </label>
           <Link className="auth-inline-link" to="/forgot-password">Forgot password?</Link>
         </div>
-        {feedback && <FormFeedback>{feedback}</FormFeedback>}
-        <Button className="auth-submit-button" type="submit">Log in</Button>
+        {feedback && <FormFeedback type="error">{feedback}</FormFeedback>}
+        <Button className="auth-submit-button" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+          {isSubmitting ? 'Signing in…' : 'Log in'}
+        </Button>
       </form>
 
       <p className="auth-switch-prompt">

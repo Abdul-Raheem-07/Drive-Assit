@@ -10,6 +10,7 @@ export default function ProductDetails({ product }) {
   const [activeImage, setActiveImage] = useState(0)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('success')
+  const [adding, setAdding] = useState(false)
   const inStock = product.stock > 0
   const gallery = product.image ? [
     product.image,
@@ -17,10 +18,12 @@ export default function ProductDetails({ product }) {
     `${product.image}&crop=edges`,
   ] : []
 
-  function handleAdd() {
-    const result = addItem(product.id, quantity)
+  async function handleAdd() {
+    setAdding(true)
+    const result = await addItem(product.id, quantity)
     setMessage(result.message)
     setMessageType(result.ok ? 'success' : 'error')
+    setAdding(false)
   }
 
   return (
@@ -30,7 +33,7 @@ export default function ProductDetails({ product }) {
           {gallery.length
             ? <>
                 <img src={gallery[activeImage]} alt={`${product.name} sample product image ${activeImage + 1}`} />
-                <span className="store-sample-tag">Sample image {activeImage + 1} of {gallery.length}</span>
+                {product.is_demo && <span className="store-sample-tag">Demo image {activeImage + 1} of {gallery.length}</span>}
               </>
             : <span className="sample-image-placeholder">No sample image available</span>}
         </div>
@@ -48,29 +51,29 @@ export default function ProductDetails({ product }) {
             </button>
           ))}
         </div>}
-        <p className="product-image-caption">Illustrative sample images · final images and fitment information may vary.</p>
+        {product.is_demo && <p className="product-image-caption">Illustrative demo image · fitment information may vary.</p>}
       </div>
 
       <div className="product-detail-copy">
         <p className="eyebrow">{product.category}</p>
-        <p className="product-detail-brand">{product.brand} · Sample brand</p>
+        <p className="product-detail-brand">{product.brand}{product.is_demo ? ' · Demo brand' : ''}</p>
         <h1>{product.name}</h1>
         <strong className="product-detail-price">{formatPrice(product.price)}</strong>
         <p className="product-detail-description">{product.description}</p>
         <div className={`product-stock-note${inStock ? '' : ' product-stock-unavailable'}`}>
           <span className="stock-indicator" />
-          {inStock ? `${product.stock} available in this sample listing` : 'Currently out of stock in this sample listing'}
+          {inStock ? `${product.stock} available` : 'Currently out of stock'}
         </div>
         {inStock && (
           <div className="product-purchase-row">
             <QuantitySelector value={quantity} onChange={setQuantity} max={product.stock} label={`${product.name} quantity`} />
-            <button className="button button-primary" type="button" onClick={handleAdd}>
-              <ShoppingCart size={17} aria-hidden="true" /> Add to Cart
+            <button className="button button-primary" type="button" disabled={adding} onClick={handleAdd}>
+              <ShoppingCart size={17} aria-hidden="true" /> {adding ? 'Adding…' : 'Add to Cart'}
             </button>
           </div>
         )}
         {message && <p className={`store-action-message store-action-${messageType}`} role={messageType === 'error' ? 'alert' : 'status'}>{message}</p>}
-        <p className="product-demo-note"><Check size={15} aria-hidden="true" /> Demo catalog only. This listing is not a live offer.</p>
+        {product.is_demo && <p className="product-demo-note"><Check size={15} aria-hidden="true" /> Demo catalogue listing; no real offer is implied.</p>}
 
         <section className="product-specifications">
           <h2>Specifications</h2>
@@ -78,7 +81,7 @@ export default function ProductDetails({ product }) {
             {Object.entries(product.specifications).map(([label, value]) => (
               <div key={label}><dt>{label.replace(/([A-Z])/g, ' $1').trim()}</dt><dd>{value}</dd></div>
             ))}
-            <div><dt>Sample SKU</dt><dd>DA-{product.id.toUpperCase()}</dd></div>
+            {product.sku && <div><dt>SKU</dt><dd>{product.sku}</dd></div>}
           </dl>
         </section>
       </div>

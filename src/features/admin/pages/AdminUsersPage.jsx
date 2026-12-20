@@ -18,8 +18,8 @@ const filters = [
 const fields = [
   { name: 'name', label: 'Full name', required: true },
   { name: 'email', label: 'Email', type: 'email', required: true },
-  { name: 'role', label: 'Role', type: 'select', required: true, options: ['Customer', 'Provider', 'Admin'] },
-  { name: 'status', label: 'Account status', type: 'select', required: true, options: ['Active', 'Inactive', 'Pending'] },
+  { name: 'phone', label: 'Phone' },
+  { name: 'status', label: 'Account status', type: 'select', required: true, options: ['Active', 'Inactive'] },
 ]
 
 export default function AdminUsersPage() {
@@ -38,10 +38,10 @@ export default function AdminUsersPage() {
 
   return (
     <div className="admin-page">
-      <AdminPageIntro title="User management" description="Review fictional customer and provider accounts. Status changes only affect local demo data." />
+      <AdminPageIntro title="User management" description="Manage backend customer, provider and admin accounts. Role changes are intentionally not available here." />
       <AdminListingControls query={list.query} onQueryChange={list.updateQuery} searchPlaceholder="Search name or email" filters={filters} values={list.filterValues} onFilterChange={list.updateFilter} onClear={list.clearFilters} />
       <section className="admin-panel admin-list-panel">
-        <div className="admin-panel-heading"><div><h3>Users <span className="admin-count">{list.filteredRows.length}</span></h3><p>Sample accounts · no real account access</p></div></div>
+        <div className="admin-panel-heading"><div><h3>Users <span className="admin-count">{list.filteredRows.length}</span></h3><p>Account status changes revoke tokens when deactivated</p></div></div>
         <AdminDataTable rows={list.pageRows} columns={[
           { key: 'name', label: 'User', render: (user) => <div className="admin-person-cell"><span className="admin-user-avatar">{user.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></div> },
           { key: 'role', label: 'Role' },
@@ -56,13 +56,14 @@ export default function AdminUsersPage() {
         <AdminPagination page={list.page} pageCount={list.pageCount} total={list.filteredRows.length} pageSize={list.pageSize} onPageChange={list.setPage} />
       </section>
       {dialogUser && (editing ? (
-        <AdminRecordDialog title="Edit demo user" fields={fields} record={dialogUser} submitLabel="Save demo changes" onSave={saveUser} onClose={() => setDialogUser(null)} />
+        <AdminRecordDialog title="Edit user" fields={fields} record={dialogUser} submitLabel="Save changes" onSave={saveUser} onClose={() => setDialogUser(null)} />
       ) : (
         <AdminDialog title="User details" onClose={() => setDialogUser(null)}>
           <div className="admin-detail-list">
             <p><span>Name</span><strong>{dialogUser.name}</strong></p><p><span>Email</span><strong>{dialogUser.email}</strong></p>
             <p><span>Account type</span><strong>{dialogUser.role}</strong></p><p><span>Status</span><AdminStatusBadge status={dialogUser.status} /></p>
-            <p><span>Sample registration date</span><strong>{formatAdminDate(dialogUser.joinedAt)}</strong></p>
+            <p><span>Phone</span><strong>{dialogUser.phone || '—'}</strong></p>
+            <p><span>Registration date</span><strong>{formatAdminDate(dialogUser.joinedAt)}</strong></p>
           </div>
         </AdminDialog>
       ))}

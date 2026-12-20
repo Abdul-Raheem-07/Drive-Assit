@@ -1,25 +1,52 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Button from '../../../components/common/Button'
 import Container from '../../../components/common/Container'
 import FormFeedback from '../../../components/auth/FormFeedback'
 import FormField from '../../../components/auth/FormField'
+import PageLoader from '../../../components/common/PageLoader'
+import { useAuth } from '../../../context/AuthContext'
 import { useCart } from '../../../context/CartContext'
+import { createOrder } from '../../orders/api/orders'
 import CartSummary from '../components/CartSummary'
 import EmptyState from '../components/EmptyState'
 import { formatPrice } from '../components/formatPrice'
 import { validateCheckoutDetails } from '../utils/checkoutValidation'
 
-const DELIVERY_CHARGE = 350
-const initialDetails = { fullName: '', email: '', phone: '', address: '', city: '' }
+function createIdempotencyKey() {
+  return globalThis.crypto?.randomUUID?.() || `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+function mapServerErrors(errors) {
+  const fieldNames = {
+    customer_name: 'fullName',
+    customer_email: 'email',
+    customer_phone: 'phone',
+    delivery_address: 'address',
+    delivery_city: 'city',
+  }
+  return Object.fromEntries(Object.entries(errors || {}).map(([key, messages]) => [
+    fieldNames[key] || key,
+    Array.isArray(messages) ? messages[0] : String(messages),
+  ]))
+}
 
 export default function CheckoutPage() {
-  const { items, subtotal } = useCart()
-  const [details, setDetails] = useState(initialDetails)
+  const { user } = useAuth()
+  const { items, subtotal, deliveryFee, loading: cartLoading, error: cartError, clearCart } = useCart()
+  const [details, setDetails] = useState({
+    fullName: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    address: '',
+    city: '',
+  })
   const [errors, setErrors] = useState({})
-  const [paymentMethod, setPaymentMethod] = useState('cod')
-  const [confirmation, setConfirmation] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [order, setOrder] = useState(null)
+  const idempotencyKey = useMemo(createIdempotencyKey, [])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -31,36 +58,56 @@ export default function CheckoutPage() {
     })
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const nextErrors = validateCheckoutDetails(details)
     setErrors(nextErrors)
-
+    setSubmitError('')
     if (items.length === 0 || Object.keys(nextErrors).length > 0) return
-    setConfirmation(true)
+
+    setSubmitting(true)
+    try {
+      const response = await createOrder({
+        customer_name: details.fullName.trim(),
+        customer_email: details.email.trim(),
+        customer_phone: details.phone.trim(),
+        delivery_address: details.address.trim(),
+        delivery_city: details.city.trim(),
+      }, idempotencyKey)
+      setOrder(response.data)
+      await clearCart()
+    } catch (requestError) {
+      setErrors(mapServerErrors(requestError.errors))
+      setSubmitError(requestError.message || 'The order could not be placed.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  if (confirmation) {
+  if (cartLoading) return <PageLoader />
+
+  if (order) {
+    const delivery = order.delivery || {}
     return (
       <Container className="store-page">
         <section className="checkout-confirmation">
           <span className="checkout-confirmation-icon"><CheckCircle2 size={32} aria-hidden="true" /></span>
-          <p className="eyebrow">Demo checkout complete</p>
-          <h1>Sample order summary</h1>
-          <FormFeedback type="info">This is a frontend demonstration only. No real order was placed, payment was taken, personal information saved, or backend contacted.</FormFeedback>
-          <p className="checkout-demo-reference">Demo reference <strong>DA-DEMO-CHECKOUT</strong></p>
-          <p className="checkout-payment-label">Selected payment method: <strong>{paymentMethod === 'cod' ? 'Cash on Delivery (demo)' : 'Online Payment (unavailable)'}</strong></p>
+          <p className="eyebrow">Order received</p>
+          <h1>Thank you for your order</h1>
+          <FormFeedback type="info">This order is stored in the Drive Assist development backend. Cash on Delivery is selected; no online payment was processed.</FormFeedback>
+          <p className="checkout-demo-reference">Order reference <strong>{order.reference || order.id}</strong></p>
+          <p className="checkout-payment-label">Payment status: <strong>{order.payment_status || 'pending'}</strong></p>
           <div className="checkout-confirmation-items">
-            {items.map(({ product, quantity }) => (
-              <div key={product.id}><span>{product.name} × {quantity}</span><strong>{formatPrice(product.price * quantity)}</strong></div>
+            {(order.items || []).map((item) => (
+              <div key={item.id || item.product_id}><span>{item.product_name} × {item.quantity}</span><strong>{formatPrice(item.subtotal)}</strong></div>
             ))}
-            <div><span>Delivery</span><strong>{formatPrice(DELIVERY_CHARGE)}</strong></div>
-            <div className="checkout-confirmation-total"><span>Demo total</span><strong>{formatPrice(subtotal + DELIVERY_CHARGE)}</strong></div>
+            <div><span>Delivery</span><strong>{formatPrice(order.delivery_fee)}</strong></div>
+            <div className="checkout-confirmation-total"><span>Order total</span><strong>{formatPrice(order.total)}</strong></div>
           </div>
-          <p className="checkout-confirmation-recipient">Delivery details entered for this preview: {details.fullName}, {details.city}. These details have not been saved.</p>
+          <p className="checkout-confirmation-recipient">Delivery for {delivery.name}, {delivery.city}. Contact details are stored with this order.</p>
           <div className="checkout-confirmation-actions">
             <Link className="button button-secondary" to="/parts">Continue shopping</Link>
-            <Link className="button button-primary" to="/my-orders">View sample order history</Link>
+            <Link className="button button-primary" to={`/my-orders/${order.reference || order.id}`}>View order</Link>
           </div>
         </section>
       </Container>
@@ -71,9 +118,9 @@ export default function CheckoutPage() {
     return (
       <Container className="store-page">
         <EmptyState
-          title="Add a sample part before checkout"
-          description="Your cart is empty. Choose an item from the sample catalog to preview checkout."
-          action={<Link className="button button-primary" to="/parts">Browse sample parts</Link>}
+          title="Your cart is empty"
+          description={cartError || 'Add an available part before checkout.'}
+          action={<Link className="button button-primary" to="/parts">Browse parts</Link>}
         />
       </Container>
     )
@@ -82,8 +129,10 @@ export default function CheckoutPage() {
   return (
     <Container className="store-page">
       <header className="store-page-heading store-page-heading-compact">
-        <div><p className="eyebrow">Demo checkout</p><h1>Delivery details</h1><p>Enter sample details to preview the order confirmation. Nothing will be submitted or saved.</p></div>
+        <div><p className="eyebrow">Secure checkout request</p><h1>Delivery details</h1><p>Prices, inventory, delivery fee and totals are revalidated by the backend. Online payment is not available.</p></div>
       </header>
+      {submitError && <FormFeedback type="error">{submitError}</FormFeedback>}
+      {cartError && <FormFeedback type="error">{cartError}</FormFeedback>}
       <div className="checkout-layout">
         <form className="checkout-form" onSubmit={handleSubmit} noValidate>
           <section className="checkout-section">
@@ -106,16 +155,14 @@ export default function CheckoutPage() {
           <fieldset className="checkout-section checkout-payment">
             <legend>Payment method</legend>
             <label className="payment-option payment-option-selected">
-              <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === 'cod'} onChange={(event) => setPaymentMethod(event.target.value)} />
-              <span><strong>Cash on Delivery</strong><small>Demo selection only; no order will be placed.</small></span>
-            </label>
-            <label className="payment-option payment-option-disabled">
-              <input type="radio" name="paymentMethod" value="online" disabled />
-              <span><strong>Online Payment <em>Unavailable</em></strong><small>Online payments are not available in this demo.</small></span>
+              <input type="radio" name="paymentMethod" value="cod" checked readOnly />
+              <span><strong>Cash on Delivery</strong><small>Payment remains pending until collected. No online payment is taken.</small></span>
             </label>
           </fieldset>
 
-          <Button className="checkout-submit" type="submit">Preview demo order</Button>
+          <Button className="checkout-submit" type="submit" disabled={submitting}>
+            {submitting ? 'Placing order…' : 'Place COD order'}
+          </Button>
         </form>
 
         <aside className="checkout-summary-column">
@@ -129,7 +176,7 @@ export default function CheckoutPage() {
               </div>
             ))}
           </div>
-          <CartSummary subtotal={subtotal} delivery={DELIVERY_CHARGE} checkout />
+          <CartSummary subtotal={subtotal} delivery={deliveryFee} checkout />
         </aside>
       </div>
     </Container>
