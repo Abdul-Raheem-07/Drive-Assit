@@ -25,6 +25,9 @@ export default function Navbar() {
   const accountPath = user?.role === 'provider'
     ? '/provider/dashboard'
     : user?.role === 'admin' ? '/admin' : '/profile'
+  const visibleLinks = links.filter(({ to }) => (
+    !['/my-orders', '/my-bookings'].includes(to) || user?.role === 'customer'
+  ))
   const closeMenu = () => setMenuOpen(false)
 
   return (
@@ -35,7 +38,7 @@ export default function Navbar() {
           <span>drive<span className="brand-accent">assist</span></span>
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
-          {links.map(({ label, to }) => (
+          {visibleLinks.map(({ label, to }) => (
             <NavLink key={to} end={to === '/'} to={to} className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}>
               {label}
             </NavLink>
@@ -76,7 +79,7 @@ export default function Navbar() {
       </Container>
       <nav id="mobile-navigation" className={`mobile-nav${menuOpen ? ' mobile-nav-open' : ''}`} aria-label="Mobile navigation" hidden={!menuOpen}>
         <Container className="mobile-nav-inner">
-          {links.map(({ label, to }) => (
+          {visibleLinks.map(({ label, to }) => (
             <NavLink key={to} end={to === '/'} to={to} className={({ isActive }) => `mobile-nav-link${isActive ? ' nav-link-active' : ''}`} onClick={closeMenu}>
               {label}
             </NavLink>

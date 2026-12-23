@@ -34,7 +34,7 @@ function mapServerErrors(errors) {
 
 export default function CheckoutPage() {
   const { user } = useAuth()
-  const { items, subtotal, deliveryFee, loading: cartLoading, error: cartError, clearCart } = useCart()
+  const { items, subtotal, deliveryFee, loading: cartLoading, error: cartError, resetCartAfterCheckout } = useCart()
   const [details, setDetails] = useState({
     fullName: user?.name || '',
     email: user?.email || '',
@@ -75,7 +75,7 @@ export default function CheckoutPage() {
         delivery_city: details.city.trim(),
       }, idempotencyKey)
       setOrder(response.data)
-      await clearCart()
+      resetCartAfterCheckout()
     } catch (requestError) {
       setErrors(mapServerErrors(requestError.errors))
       setSubmitError(requestError.message || 'The order could not be placed.')
