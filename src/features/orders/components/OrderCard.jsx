@@ -25,7 +25,7 @@ export default function OrderCard({ order }) {
         <p className="order-card-date">{new Date(`${order.date}T12:00:00`).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
         <p className="order-card-products">{productNames.join(', ')}</p>
         <div className="order-card-bottom">
-          <strong>{formatPrice(getOrderTotal(order, products))}</strong>
+          <strong>{formatPrice(getOrderTotal(order))}</strong>
           <Link className="store-view-link-text" to={`/my-orders/${order.id}`}>View details <ArrowRight size={15} aria-hidden="true" /></Link>
         </div>
       </div>

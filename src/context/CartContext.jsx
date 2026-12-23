@@ -198,6 +198,15 @@ export function CartProvider({ children }) {
     setGuestItems([])
   }, [isCustomer])
 
+  const resetCartAfterCheckout = useCallback(() => {
+    setError('')
+    if (isCustomer) {
+      setServerCart((current) => current ? { ...current, items: [], subtotal: '0.00' } : current)
+      return
+    }
+    setGuestItems([])
+  }, [isCustomer])
+
   const value = useMemo(() => ({
     ...cartValue,
     loading,
@@ -207,7 +216,8 @@ export function CartProvider({ children }) {
     setQuantity,
     removeItem,
     clearCart,
-  }), [cartValue, loading, error, isCustomer, addItem, setQuantity, removeItem, clearCart])
+    resetCartAfterCheckout,
+  }), [cartValue, loading, error, isCustomer, addItem, setQuantity, removeItem, clearCart, resetCartAfterCheckout])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
