@@ -8,7 +8,7 @@ import { NotificationsProvider } from './features/notifications/context/Notifica
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
         <NotificationsProvider>
           <AdminDataProvider>
