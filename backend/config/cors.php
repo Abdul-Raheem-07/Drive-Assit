@@ -5,8 +5,9 @@ return [
 
     'allowed_methods' => ['*'],
 
+    // FRONTEND_URL takes one origin or a comma-separated list, without paths.
     'allowed_origins' => array_values(array_filter([
-        env('FRONTEND_URL'),
+        ...array_map(fn ($url) => rtrim(trim($url), '/'), explode(',', (string) env('FRONTEND_URL'))),
         'http://localhost:5173',
         'http://localhost:5174',
         'http://127.0.0.1:5173',
