@@ -9,7 +9,7 @@ Drive Assist is a university Software Engineering MVP for discovering automotive
 | Frontend (Primary) | Vercel | https://drive-assitt.vercel.app |
 | Backend API | Railway | https://api-production-0afe7675.up.railway.app/api |
 | Backend Service | Railway | https://drive-assit-production.up.railway.app |
-| Frontend (Alternative) | GitHub Pages | Pending Setup |
+| Frontend (Alternative) | GitHub Pages | (https://abdul-raheem-07.github.io/Drive-Assit) |
 
 ### Deployment Architecture
 
